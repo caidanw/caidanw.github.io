@@ -9,6 +9,10 @@ const selectedTheme = 'vitesse-dark'
 export default defineConfig({
   site: 'https://caidan.dev',
   trailingSlash: 'always',
+  // Boids moved out of the unlisted lab into the portfolio
+  redirects: {
+    '/lab/boids/': '/portfolio/boids/',
+  },
   // Astro 7 defaults to JSX-style whitespace stripping ('jsx'), which collapses
   // spaces between inline elements. Keep the HTML-aware behavior from v6.
   compressHTML: true,
