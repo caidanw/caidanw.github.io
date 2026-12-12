@@ -4,179 +4,387 @@ import GithubIcon from '@/assets/icon_github.svg'
 import LinkedInIcon from '@/assets/icon_linkedin.svg'
 import ThreadsIcon from '@/assets/icon_threads.svg'
 import TwitterIcon from '@/assets/icon_twitter.svg'
-import Layout from '@/layouts/Layout.astro'
+import { experiments, flagship } from '@/data/work'
+import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
+
+interface Post {
+  frontmatter: { draft?: boolean }
+}
+
+const postCount = Object.values(import.meta.glob<Post>(['./blog/*.md', '!./blog/_*.md'], { eager: true })).filter(
+  (post) => !post.frontmatter.draft,
+).length
+
+const index = [flagship, ...experiments]
+
+const socials = [
+  { href: 'https://github.com/caidanw', label: 'GitHub', Icon: GithubIcon },
+  { href: 'https://bsky.app/profile/caidan.dev', label: 'Bluesky', Icon: BlueskyIcon },
+  { href: 'https://twitter.com/caidanwilliams', label: 'X (Twitter)', Icon: TwitterIcon },
+  { href: 'https://threads.net/@ancientsunshine', label: 'Threads', Icon: ThreadsIcon },
+  { href: 'https://linkedin.com/in/caidan-williams', label: 'LinkedIn', Icon: LinkedInIcon },
+]
 ---
 
-<Layout>
-  <div class="container">
-    <main>
-      <div class="cols">
-        <div class="identity">
-          <h1>I'm <strong>Caidan Williams</strong></h1>
-          <p class="tagline">
-            Partner at the Internet Development Studio in Seattle. I write Swift, Rust, and too much TypeScript. Mainly developing
-            websites, but starting to dabble in native apps.
-          </p>
-        </div>
+<BreadcrumbLayout>
+  <div class="home">
+    <canvas class="sky" aria-hidden="true"></canvas>
+    <div class="scrim" aria-hidden="true"></div>
 
-        <aside class="rail">
-          <div class="rail-group">
-            <h2 class="rail-label">Pages</h2>
-            <nav class="rail-nav" aria-label="Site pages">
-              <a class="list" href="/blog/">Blog</a>
-              <a class="list" href="/portfolio/">Portfolio</a>
-            </nav>
-          </div>
+    <div class="column">
+      <section class="intro">
+        <h1>Caidan Williams</h1>
+        <p class="bio">
+          Partner at the Internet Development Studio in Seattle. I write Swift, Rust, and too much TypeScript. Mainly developing
+          websites, but starting to dabble in native apps.
+        </p>
+        <nav class="socials" aria-label="Elsewhere">
+          {
+            socials.map(({ href, label, Icon }) => (
+              <a href={href} aria-label={label} target="_blank" rel="noopener">
+                <Icon />
+              </a>
+            ))
+          }
+        </nav>
+      </section>
 
-          <div class="rail-group">
-            <h2 class="rail-label">Elsewhere</h2>
-            <nav class="socials" aria-label="Social Media Links">
-              <a href="https://github.com/caidanw" aria-label="GitHub Profile" target="_blank" rel="noopener">
-                <GithubIcon />
-              </a>
-              <a href="https://bsky.app/profile/caidan.dev" aria-label="Bluesky Profile" target="_blank" rel="noopener">
-                <BlueskyIcon />
-              </a>
-              <a href="https://twitter.com/caidanwilliams" aria-label="Twitter Profile" target="_blank" rel="noopener">
-                <TwitterIcon />
-              </a>
-              <a href="https://threads.net/@ancientsunshine" aria-label="Threads Profile" target="_blank" rel="noopener">
-                <ThreadsIcon />
-              </a>
-              <a href="https://linkedin.com/in/caidan-williams" aria-label="LinkedIn Profile" target="_blank" rel="noopener">
-                <LinkedInIcon />
-              </a>
-              <a href="https://internet.dev" aria-label="Internet Development Studio Company" target="_blank" rel="noopener" class="intdev">
-                <svg viewBox="0 0 218 104" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="m0 104 17.8841115-25.9808562h59.6300974c6.3930371 0 12.3762642-3.145051 16.0044493-8.4177974l12.1358418-17.6341643h-69.848028l17.8841115-25.9808562h61.7228605c5.081645 0 9.840906-2.5051015 12.725969-6.6948565l6.322003-9.1890186c4.349451-6.32291993 11.534788-10.1024508 19.206432-10.1024508h64.143473l-17.884112 25.9808562h-59.548135c-6.393037 0-12.376264 3.145051-16.004449 8.4177974l-12.108522 17.5958767h69.831636l-17.884111 25.9808563h-61.706469c-5.0816447 0-9.8409057 2.5051015-12.7259686 6.6948564l-6.3438599 9.2218365c-4.3494509 6.3229195-11.5347875 10.1024505-19.206432 10.1024505h-64.2308985z"
-                  ></path>
-                </svg>
-                <span>INTDEV</span>
-              </a>
-            </nav>
-          </div>
-        </aside>
-      </div>
-    </main>
+      <nav class="index" aria-label="Work">
+        <ol>
+          {
+            index.map((project, i) => (
+              <li>
+                <a
+                  href={project.href}
+                  class:list={{ flagship: project === flagship }}
+                  target={project.external ? '_blank' : undefined}
+                  rel={project.external ? 'noopener' : undefined}
+                >
+                  <span class="num">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="name">{project.name}</span>
+                  <span class="kind">
+                    {project.type}
+                    {project.external && ' ↗'}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href="/blog/">
+              <span class="num">—</span>
+              <span class="name">Writing</span>
+              <span class="kind">{postCount} posts</span>
+            </a>
+          </li>
+        </ol>
+      </nav>
+    </div>
+
+    <a class="specimen" href="/portfolio/ascii_clouds/" hidden>
+      <span class="specimen-seed">ascii_clouds · seed <span data-seed></span></span>
+      <span class="specimen-open">Open this seed →</span>
+    </a>
   </div>
-</Layout>
+</BreadcrumbLayout>
+
+<script>
+  import { createAsciiCloudsRenderer, presets, stateToParams, type AsciiCloudsState } from '@/lib/ascii-clouds'
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.sky')!
+  const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
+
+  // A new sky on every visit; the corner link reopens this exact one in the experiment
+  const state = {
+    ...presets.default,
+    noiseIntensity: 0,
+    noiseSeed: Math.random().toString(36).substring(2, 8),
+  } as AsciiCloudsState
+
+  const renderer = createAsciiCloudsRenderer(canvas)
+
+  if (renderer) {
+    specimen.href = `/portfolio/ascii_clouds/?${stateToParams(state)}`
+    specimen.querySelector('[data-seed]')!.textContent = state.noiseSeed
+    specimen.hidden = false
+
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    // Start a little way in so the first frame already has shape
+    let time = 20
+    let last = performance.now()
+    let frame: number | null = null
+
+    const tick = (now: number) => {
+      time += ((now - last) / 1000) * state.timeSpeed
+      last = now
+      renderer.render(state, time)
+      frame = requestAnimationFrame(tick)
+    }
+
+    const start = () => {
+      if (frame !== null || reducedMotion.matches || document.hidden) return
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
+    }
+
+    const stop = () => {
+      if (frame !== null) cancelAnimationFrame(frame)
+      frame = null
+    }
+
+    renderer.render(state, time)
+    start()
+
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()))
+    reducedMotion.addEventListener('change', () => (reducedMotion.matches ? stop() : start()))
+    window.addEventListener('resize', () => {
+      if (frame === null) renderer.render(state, time)
+    })
+  } else {
+    canvas.remove()
+  }
+</script>
 
 <style>
-  .container {
+  .home {
+    --sky-bg: #0a0a0a;
+    --column: 34rem;
+
+    position: relative;
+    min-height: calc(100dvh - var(--breadcrumb-header-height));
+    background: var(--sky-bg);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100dvh;
   }
 
-  main {
+  .sky {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    max-width: 54rem;
-    padding: 2rem 1.5rem;
+    height: 100%;
+    opacity: 0.6;
   }
 
-  .cols {
+  /* Keeps the text legible: solid behind the column, clear over the right half */
+  .scrim {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, var(--sky-bg) 0%, rgb(10 10 10 / 0.95) 38%, rgb(10 10 10 / 0) 72%);
+    pointer-events: none;
+  }
+
+  .column {
+    position: relative;
+    width: min(var(--column), 100%);
+    box-sizing: content-box;
+    padding: clamp(2rem, 7vh, 4.5rem) clamp(1.25rem, 6.5vw, 6rem) 5.5rem;
     display: flex;
-    align-items: start;
-    gap: 3rem;
+    flex-direction: column;
+    gap: clamp(2rem, 6vh, 3.25rem);
   }
 
-  .identity {
-    flex: 1 1 auto;
-    min-width: 0;
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
   }
 
   h1 {
-    font-weight: normal;
-    font-size: 2rem;
+    font-size: clamp(2.6rem, 5.2vw, 4.25rem);
+    line-height: 1.03;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: hsl(0 0% 95%);
   }
 
-  .tagline {
-    margin-top: 0.85rem;
-    font-size: 1.15rem;
-    line-height: 1.5;
+  .bio {
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: hsl(0 0% 84%);
     text-wrap: pretty;
-  }
-
-  .rail {
-    flex: 0 0 13rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    border-left: 1px solid var(--theme-border);
-    padding-left: 1.9rem;
-  }
-
-  .rail-label {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    font-weight: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--theme-text-dim);
-    margin-bottom: 0.6rem;
-  }
-
-  .rail-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
   }
 
   .socials {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1.1rem;
+    gap: 0.35rem;
+    /* Pull the first icon's 36px hit area left so the glyph lines up with the text */
+    margin-left: -0.5rem;
 
     a {
-      display: inline-flex;
-      align-items: center;
-
-      svg {
-        width: 1.35rem;
-        height: 1.35rem;
-        fill: var(--theme-text);
-        transition: fill 0.2s ease;
-      }
-
-      &:hover svg {
-        fill: var(--theme-accent);
-      }
+      display: grid;
+      place-items: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      color: hsl(0 0% 84%);
     }
 
-    a.intdev {
-      gap: 0.4rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.04em;
+    a :global(svg) {
+      width: 1.15rem;
+      height: 1.15rem;
+      fill: currentColor;
+      transition: fill 0.2s ease;
     }
 
-    a.intdev svg {
-      width: auto;
-      height: 0.95rem;
+    a:hover :global(svg) {
+      fill: var(--theme-accent);
     }
   }
 
-  /* Fixed px, not rem: the root font-size is a vw-based clamp(), which makes
-     rem-based media queries resolve unpredictably. */
-  @media (max-width: 768px) {
-    .cols {
-      flex-direction: column;
-      /* Stacked: stretch children to full width so the rail (and its
-         full-bleed divider) spans the container regardless of content width. */
-      align-items: stretch;
-      gap: 1.9rem;
+  .index ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.09);
+  }
+
+  .index a {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.09);
+    transition: color 0.2s ease;
+  }
+
+  .num {
+    width: 1.6rem;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+  }
+
+  .name {
+    flex: 1;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: hsl(0 0% 84%);
+    transition: color 0.2s ease;
+  }
+
+  .flagship .name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: hsl(0 0% 95%);
+  }
+
+  .kind {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+    transition: color 0.2s ease;
+  }
+
+  .index a:hover {
+    .name {
+      color: #fff;
     }
 
-    .rail {
-      flex-basis: auto;
-      border-left: 0;
-      border-top: 1px solid var(--theme-border);
-      padding-left: 0;
-      padding-top: 1.6rem;
+    .num {
+      color: var(--theme-accent);
+    }
+
+    .kind {
+      color: var(--theme-text-subtle);
+    }
+  }
+
+  .specimen {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.6rem;
+    background: rgb(18 18 18 / 0.86);
+    backdrop-filter: blur(4px);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .specimen-seed {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+  }
+
+  .specimen-open {
+    font-size: 0.85rem;
+    color: var(--theme-text);
+  }
+
+  .specimen:hover .specimen-open {
+    color: var(--theme-accent);
+  }
+
+  /* Phones: the first screen is the sky and the intro; the index starts just below the fold */
+  @media (max-width: 768px) {
+    .sky {
+      inset: 0 0 auto 0;
+      height: calc(100svh - var(--breadcrumb-header-height));
+      opacity: 0.85;
+    }
+
+    .scrim {
+      inset: 0 0 auto 0;
+      height: calc(100svh - var(--breadcrumb-header-height));
+      background: linear-gradient(180deg, rgb(10 10 10 / 0) 0%, rgb(10 10 10 / 0.1) 30%, rgb(10 10 10 / 0.88) 68%, var(--sky-bg) 100%);
+    }
+
+    .column {
+      width: auto;
+      padding: 0 1.25rem 3rem;
+      gap: 1.5rem;
+    }
+
+    .intro {
+      min-height: calc(100svh - var(--breadcrumb-header-height) - 4.5rem);
+      justify-content: flex-end;
+    }
+
+    .bio {
+      font-size: 1.05rem;
+    }
+
+    .socials {
+      gap: 0.1rem;
+      margin-left: -0.7rem;
+
+      a {
+        width: 2.75rem;
+        height: 2.75rem;
+      }
+
+      a :global(svg) {
+        width: 1.35rem;
+        height: 1.35rem;
+      }
+    }
+
+    .index a {
+      align-items: center;
+      min-height: 3.25rem;
+      padding: 0;
+    }
+
+    .specimen {
+      top: 0.75rem;
+      right: 0.75rem;
+      bottom: auto;
+      flex-direction: row;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+    }
+
+    .specimen-open {
+      display: none;
     }
   }
 </style>
