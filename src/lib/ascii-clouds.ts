@@ -64,6 +64,30 @@ export function stateToParams(state: AsciiCloudsState): URLSearchParams {
   return params
 }
 
+/**
+ * The look used on the homepage and the portfolio card: the Terminal colors with a gentler
+ * warp and evenly spread glyph thresholds, so clouds read as X cores, O rings, then + - .
+ * toward the edges instead of solid blocks of X.
+ */
+export const showcase: Omit<AsciiCloudsState, 'noiseSeed'> = {
+  cellSize: 12,
+  waveAmplitude: 0.18,
+  waveSpeed: 0.4,
+  noiseIntensity: 0.015,
+  vignetteIntensity: 0.65,
+  vignetteRadius: 0.55,
+  brightnessAdjust: -0.12,
+  contrastAdjust: 1.45,
+  timeSpeed: 0.8,
+  hue: 120,
+  saturation: 0.9,
+  threshold1: 0.1,
+  threshold2: 0.2,
+  threshold3: 0.32,
+  threshold4: 0.46,
+  threshold5: 0.62,
+}
+
 export const presets: Record<string, Partial<AsciiCloudsState>> = {
   default: {
     cellSize: 10,
@@ -579,8 +603,12 @@ export function createAsciiCloudsRenderer(
   }
 
   // Resize handler
+  // Canvas pixels per CSS pixel. Capped at 2, and also used to scale the cell size so glyphs
+  // keep the same CSS size on every screen.
+  let dpr = 1
+
   function resize(): boolean {
-    const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1))
+    dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1))
     const rect = canvas.getBoundingClientRect()
     const width = Math.floor(rect.width * dpr)
     const height = Math.floor(rect.height * dpr)
@@ -630,7 +658,7 @@ export function createAsciiCloudsRenderer(
     gl!.uniform1i(glyphUniforms.noiseTexture, 0)
 
     gl!.uniform2f(glyphUniforms.resolution, width, height)
-    gl!.uniform1f(glyphUniforms.cellSize, state.cellSize * (window.devicePixelRatio || 1))
+    gl!.uniform1f(glyphUniforms.cellSize, state.cellSize * dpr)
     gl!.uniform1f(glyphUniforms.hue, state.hue)
     gl!.uniform1f(glyphUniforms.saturation, state.saturation)
     gl!.uniform1f(glyphUniforms.threshold1, state.threshold1)
@@ -643,4 +671,54 @@ export function createAsciiCloudsRenderer(
   }
 
   return { resize, render }
+}
+
+export interface AsciiCloudsLoop {
+  start(): void
+  stop(): void
+  /** Draw the current frame once, e.g. after a resize while stopped */
+  draw(): void
+  readonly running: boolean
+}
+
+/**
+ * Animates a renderer at a capped frame rate. Time advances with the real clock, so the clouds
+ * move at the same speed whatever the frame rate.
+ */
+export function createAsciiCloudsLoop(
+  renderer: AsciiCloudsRenderer,
+  state: AsciiCloudsState,
+  { fps = 30, startTime = 20 }: { fps?: number; startTime?: number } = {},
+): AsciiCloudsLoop {
+  const interval = 1000 / fps
+  let time = startTime
+  let last = 0
+  let frame: number | null = null
+
+  const tick = (now: number) => {
+    frame = requestAnimationFrame(tick)
+    // 1ms of slack so a 60Hz display draws every other frame instead of drifting
+    if (now - last < interval - 1) return
+    time += ((now - last) / 1000) * state.timeSpeed
+    last = now
+    renderer.render(state, time)
+  }
+
+  return {
+    start() {
+      if (frame !== null) return
+      last = performance.now()
+      frame = requestAnimationFrame(tick)
+    },
+    stop() {
+      if (frame !== null) cancelAnimationFrame(frame)
+      frame = null
+    },
+    draw() {
+      renderer.render(state, time)
+    },
+    get running() {
+      return frame !== null
+    },
+  }
 }
