@@ -1,6 +1,6 @@
 :root {
-  --font-sans: 'Nunito', sans-serif;
-  --font-mono: 'ServerMono', monospace;
+  /* --font-sans and --font-mono come from <Font /> in Layout.astro (see the
+     fonts config in astro.config.mjs). */
 
   --color-white: hsl(0, 0%, 92%);
   --color-gray-lighter: hsl(0, 0%, 82%);

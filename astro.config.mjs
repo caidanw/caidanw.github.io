@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config'
+import { defineConfig, fontProviders } from 'astro/config'
 import sitemap from '@astrojs/sitemap'
 
 const selectedTheme = 'vitesse-dark'
@@ -15,6 +15,34 @@ export default defineConfig({
   integrations: [
     // Lab pages are unlisted (noindex); drafts are never emitted as routes.
     sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/lab/') }),
+  ],
+  // Fonts are downloaded at build time and served from this site. Layout.astro
+  // renders them with <Font />, which also defines --font-sans and --font-mono.
+  fonts: [
+    {
+      provider: fontProviders.google(),
+      name: 'Nunito',
+      cssVariable: '--font-sans',
+      // Variable font: one file covers every weight the site uses.
+      weights: ['200 1000'],
+      styles: ['normal', 'italic'],
+      subsets: ['latin', 'latin-ext'],
+      fallbacks: ['sans-serif'],
+    },
+    {
+      // Copied from internet-development/www-server-mono (SIL OFL 1.1, see
+      // src/assets/fonts/ServerMono-LICENSE.md).
+      provider: fontProviders.local(),
+      name: 'ServerMono',
+      cssVariable: '--font-mono',
+      fallbacks: ['monospace'],
+      options: {
+        variants: [
+          { weight: 400, style: 'normal', src: ['./src/assets/fonts/ServerMono-Regular.woff2'] },
+          { weight: 400, style: 'oblique', src: ['./src/assets/fonts/ServerMono-RegularOblique.woff2'] },
+        ],
+      },
+    },
   ],
   markdown: {
     shikiConfig: {
