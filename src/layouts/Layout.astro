@@ -3,6 +3,7 @@ import '../styles/reset.css'
 import '../styles/global.css'
 import ogImage from '../assets/terminal-graph-og.png'
 import type { ImageMetadata } from 'astro'
+import { Font } from 'astro:assets'
 import { SITE_DESCRIPTION, SITE_TITLE } from '../consts'
 
 interface Props {
@@ -59,11 +60,8 @@ const imageUrl = new URL(image.src, Astro.site).href + '?v=' + Date.now()
 
     <link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={new URL('rss.xml', Astro.site)} />
     <link rel="icon" href={favicon?.src ?? '/favicon.ico'} />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet" />
-    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/internet-development/www-server-mono@latest/server-mono.css" />
+    <Font cssVariable="--font-sans" preload={[{ subset: 'latin', style: 'normal' }]} />
+    <Font cssVariable="--font-mono" />
     <title>{title}</title>
   </head>
   <body>
