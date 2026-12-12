@@ -5,13 +5,6 @@ import LinkedInIcon from '@/assets/icon_linkedin.svg'
 import ThreadsIcon from '@/assets/icon_threads.svg'
 import TwitterIcon from '@/assets/icon_twitter.svg'
 import Layout from '@/layouts/Layout.astro'
-
-// What I'm building this month. Edit this one line to keep it current —
-// a stale "Now" is worse than none.
-const NOW = {
-  label: 'July 2026',
-  text: 'Shipping the Terminal Graph public beta.',
-}
 ---
 
 <Layout>
@@ -22,17 +15,11 @@ const NOW = {
           <h1>I'm <strong>Caidan Williams</strong></h1>
           <p class="tagline">
             Partner at the Internet Development Studio in Seattle. I write Swift, Rust, and too much TypeScript. Mainly developing
-            websites, but starting to dabble in native apps. Currently building
-            <a href="https://terminalgraph.com" target="_blank" rel="noopener">Terminal Graph</a>.
+            websites, but starting to dabble in native apps.
           </p>
         </div>
 
         <aside class="rail">
-          <div class="rail-group">
-            <h2 class="rail-label">Now</h2>
-            <p class="now-text">{NOW.label} · {NOW.text}</p>
-          </div>
-
           <div class="rail-group">
             <h2 class="rail-label">Pages</h2>
             <nav class="rail-nav" aria-label="Site pages">
@@ -113,12 +100,6 @@ const NOW = {
     text-wrap: pretty;
   }
 
-  .tagline a {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    text-decoration-color: var(--theme-accent);
-  }
-
   .rail {
     flex: 0 0 13rem;
     display: flex;
@@ -136,12 +117,6 @@ const NOW = {
     letter-spacing: 0.14em;
     color: var(--theme-text-dim);
     margin-bottom: 0.6rem;
-  }
-
-  .now-text {
-    font-size: 0.9rem;
-    line-height: 1.45;
-    color: var(--theme-text-subtle);
   }
 
   .rail-nav {
