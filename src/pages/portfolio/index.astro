@@ -1,218 +1,432 @@
 ---
-import ListHeader from '@/components/ListHeader.astro'
+import { experiments, flagship } from '@/data/work'
 import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
 
-const projects = [
-  {
-    title: 'Fireside',
-    description: 'A cozy pixel-art simulation: a firelit clearing at night, where a last knight keeps his vigil and a village of shroomfolk tends the fire',
-    tech: 'TypeScript, Canvas + WebGL2, WebAudio synthesis (no libraries)',
-    url: 'https://fireside.caidan.dev',
-    sourceUrl: 'https://github.com/caidanw/fireside',
-  },
-  {
-    title: 'Stipple Studio',
-    description: 'Interactive stippling tool with real-time visualization of the image processing pipeline',
-    tech: 'Vanilla HTML/JS/CSS, Canvas API (no libraries)',
-    url: '/portfolio/stipple_studio/',
-    sourceUrl: 'https://github.com/caidanw/caidanw.github.io/blob/main/src/pages/portfolio/stipple_studio.astro',
-  },
-  {
-    title: 'Orbit Simulation',
-    description: 'A web-based simulation of planetary orbits using physics principles',
-    tech: 'Vanilla HTML/JS/CSS, Canvas API (no libraries)',
-    url: '/portfolio/orbit_sim/',
-    sourceUrl: 'https://github.com/caidanw/caidanw.github.io/blob/main/src/pages/portfolio/orbit_sim.astro',
-  },
-  {
-    title: 'ASCII Clouds',
-    description: 'A dynamic ASCII art cloud generator that creates cloud patterns in real-time',
-    tech: 'Vanilla HTML/JS/CSS, Canvas API (no libraries)',
-    url: '/portfolio/ascii_clouds/',
-    sourceUrl: 'https://github.com/caidanw/caidanw.github.io/blob/main/src/pages/portfolio/ascii_clouds.astro',
-  },
+const [newest, ...grid] = experiments
+
+const specs = [
+  { label: 'stack', value: flagship.stack },
+  { label: 'status', value: 'Free public beta' },
+  { label: 'platform', value: 'macOS, no account' },
 ]
+
+const meta = (project: (typeof experiments)[number]) => `${project.type} · ${project.stack} · ${project.year}`
 ---
 
-<BreadcrumbLayout title="Portfolio - Caidan Williams" description="Terminal Graph and a few canvas experiments">
-  <main>
-    <ListHeader>
-      <h1>Portfolio</h1>
-      <p class="subtitle">What I'm building, and a few things I built to learn.</p>
-    </ListHeader>
+<BreadcrumbLayout title="Portfolio - Caidan Williams" description="Terminal Graph, Fireside, and a few canvas experiments">
+  <main class="work">
+    <h1>Work</h1>
 
-    <section class="flagship">
-      <a
-        class="flagship-media"
-        href="https://terminalgraph.com"
-        target="_blank"
-        rel="noopener"
-        aria-label="Terminal Graph — open terminalgraph.com"
-      >
-        <img
-          src="/terminal-graph-hero.svg"
-          width="1348"
-          height="628"
-          loading="lazy"
-          decoding="async"
-          alt="A Terminal Graph canvas: a Trigger node wired into a Run node executing git diff --staged, feeding a Template that pipes the staged diff into a Claude Code terminal — four connected nodes on one infinite canvas."
-        />
+    <article class="flagship">
+      <a class="flagship-media" href={flagship.href} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+        <video
+          src="https://intdev-global.s3.us-west-2.amazonaws.com/terminalgraph-www/composability.mp4"
+          poster={flagship.image}
+          muted
+          loop
+          playsinline
+          preload="none"
+          data-autoplay></video>
       </a>
       <div class="flagship-body">
-        <h2 class="flagship-title">Terminal Graph</h2>
-        <p class="flagship-desc">
-          A spatial development environment for macOS. Terminals, browsers, editors, and notes on one infinite canvas,
-          connected by dataflow. Instead of a dozen scattered windows, you see the whole shape of what you're working on.
-        </p>
-        <p class="flagship-tech"><span>Tech:</span> Swift · Metal · AppKit · libghostty</p>
-        <p class="flagship-status">Free public beta · Native macOS · No account required</p>
-        <a class="flagship-link list" href="https://terminalgraph.com" target="_blank" rel="noopener">terminalgraph.com</a>
+        <div class="flagship-text">
+          <h2>
+            <a href={flagship.href} target="_blank" rel="noopener">{flagship.name}</a>
+          </h2>
+          <p>{flagship.description}</p>
+        </div>
+        <dl class="specs">
+          {
+            specs.map((spec) => (
+              <div>
+                <dt>{spec.label}</dt>
+                <dd>{spec.value}</dd>
+              </div>
+            ))
+          }
+          <div>
+            <dt>site</dt>
+            <dd><a href={flagship.href} target="_blank" rel="noopener">terminalgraph.com ↗</a></dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+
+    <section class="experiments" aria-labelledby="experiments-label">
+      <div class="section-label">
+        <h2 id="experiments-label">Experiments</h2>
+        <span>no libraries</span>
+      </div>
+
+      <div class="cards">
+        {
+          [newest, ...grid].map((project, i) => (
+            <article class:list={['card', { wide: i === 0 }]}>
+              <div class="card-media">
+                <img
+                  src={project.image}
+                  alt=""
+                  loading={i < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  style={project.imagePosition && `object-position: ${project.imagePosition}`}
+                />
+                {project.name === 'ASCII Clouds' && <canvas class="live-clouds" aria-hidden="true" />}
+              </div>
+              <div class="card-head">
+                <h3>
+                  <a
+                    class="card-link"
+                    href={project.href}
+                    target={project.external ? '_blank' : undefined}
+                    rel={project.external ? 'noopener' : undefined}
+                  >
+                    <span class="plus" aria-hidden="true">
+                      +
+                    </span>
+                    {project.name}
+                  </a>
+                </h3>
+                <a class="src" href={project.sourceUrl} target="_blank" rel="noopener">
+                  src ↗
+                </a>
+              </div>
+              <p class="desc">{project.description}</p>
+              <p class="meta">{meta(project)}</p>
+            </article>
+          ))
+        }
       </div>
     </section>
-
-    <h2 class="section-label">Experiments</h2>
-    <div class="projects-grid">
-      {
-        projects.map((project) => (
-          <section class="project">
-            <div class="project-header">
-              <a href={project.url} class="project-title list">
-                {project.title}
-              </a>
-              <a href={project.sourceUrl} class="source-link">
-                &raquo; source code &laquo;
-              </a>
-            </div>
-            <p class="project-description">{project.description}</p>
-            <p class="project-tech">
-              <span>Tech:</span> {project.tech}
-            </p>
-          </section>
-        ))
-      }
-    </div>
   </main>
 </BreadcrumbLayout>
 
+<script>
+  import { createAsciiCloudsRenderer, presets, type AsciiCloudsState } from '@/lib/ascii-clouds'
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Terminal Graph: play the muted loop only while it's on screen
+  const video = document.querySelector<HTMLVideoElement>('video[data-autoplay]')
+  if (video && !reducedMotion) {
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {})
+      else video.pause()
+    }).observe(video)
+  }
+
+  // ASCII Clouds: the card's preview is the real shader, animated while the card is hovered
+  const canvas = document.querySelector<HTMLCanvasElement>('.live-clouds')
+  const renderer = canvas && createAsciiCloudsRenderer(canvas)
+  if (canvas && renderer) {
+    const card = canvas.closest('.card')!
+    const state = { ...presets.default, cellSize: 6, noiseIntensity: 0, noiseSeed: 'jsc5s1' } as AsciiCloudsState
+    let time = 20
+    let last = 0
+    let frame: number | null = null
+
+    const tick = (now: number) => {
+      time += ((now - last) / 1000) * state.timeSpeed
+      last = now
+      renderer.render(state, time)
+      frame = requestAnimationFrame(tick)
+    }
+
+    renderer.render(state, time)
+    canvas.classList.add('ready')
+
+    if (!reducedMotion) {
+      card.addEventListener('pointerenter', () => {
+        if (frame !== null) return
+        last = performance.now()
+        frame = requestAnimationFrame(tick)
+        card.classList.add('live')
+      })
+      card.addEventListener('pointerleave', () => {
+        if (frame !== null) cancelAnimationFrame(frame)
+        frame = null
+        card.classList.remove('live')
+      })
+    }
+    window.addEventListener('resize', () => {
+      if (frame === null) renderer.render(state, time)
+    })
+  }
+</script>
+
 <style>
-  /* Terminal Graph — the flagship. The one place the page spends boldness. */
+  .work {
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 3.5rem 1.5rem 6rem;
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+
+  h1 {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  /* Terminal Graph */
   .flagship {
-    margin-bottom: 2.5rem;
     border: 1px solid var(--theme-border);
-    border-radius: 10px;
+    border-radius: 0.75rem;
     overflow: hidden;
-    background:
-      radial-gradient(var(--theme-border) 1px, transparent 1px) 0 0 / 18px 18px,
-      var(--theme-bg);
+    background: hsl(0 0% 9%);
   }
 
   .flagship-media {
     display: block;
+    aspect-ratio: 52 / 27;
     background: var(--color-blacker);
     border-bottom: 1px solid var(--theme-border);
-  }
 
-  .flagship-media img {
-    display: block;
-    width: 100%;
-    height: auto;
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
   }
 
   .flagship-body {
-    padding: 1.25rem 1.5rem 1.5rem;
+    display: flex;
+    gap: 3rem;
+    padding: 1.5rem 1.75rem 1.75rem;
   }
 
-  .flagship-title {
-    font-family: var(--font-mono);
-    font-size: 1.4rem;
-    font-weight: bold;
-    letter-spacing: 0.03em;
-    margin-bottom: 0.5rem;
+  .flagship-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    h2 {
+      font-size: 1.6rem;
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      color: var(--theme-text-subtle);
+      line-height: 1.55;
+      text-wrap: pretty;
+    }
   }
 
-  .flagship-desc {
-    color: var(--theme-text-subtle);
-    line-height: 1.5;
-    text-wrap: pretty;
-    margin-bottom: 0.75rem;
+  .specs {
+    width: 17rem;
+    flex-shrink: 0;
+    margin: 0;
+
+    div {
+      display: flex;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid hsl(0 0% 14%);
+    }
+
+    dt {
+      width: 4rem;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 1.6;
+      color: var(--theme-text-dim);
+    }
+
+    dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    dd a {
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
   }
 
-  .flagship-tech {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    color: var(--theme-text-dim);
-    margin-bottom: 0.25rem;
-  }
-
-  .flagship-tech span {
-    color: var(--theme-text-subtle);
-  }
-
-  .flagship-status {
-    font-size: 0.8rem;
-    color: var(--theme-text-dim);
-    margin-bottom: 1rem;
-  }
-
-  .flagship-link {
-    font-weight: bold;
-  }
-
-  .section-label {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    font-weight: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.15em;
-    color: var(--theme-text-dim);
-    margin-bottom: 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 1px solid var(--theme-border);
-  }
-
-  .projects-grid {
+  /* Experiments */
+  .experiments {
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
   }
 
-  .project-header {
+  .section-label {
     display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--theme-border);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+
+    h2 {
+      font-size: inherit;
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+    }
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.25rem 1.25rem;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .card.wide {
+    grid-column: 1 / -1;
+  }
+
+  .card-media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 0.5rem;
+    border: 1px solid hsl(0 0% 15%);
+    border-radius: 0.6rem;
+    overflow: hidden;
+    background: var(--color-blacker);
+    transition: border-color 0.2s ease;
+
+    img,
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    canvas {
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    canvas:global(.ready) {
+      opacity: 1;
+    }
+  }
+
+  .card.wide .card-media {
+    aspect-ratio: 52 / 21;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
     align-items: baseline;
     gap: 1rem;
   }
 
-  .project-title {
-    display: inline-block;
-    font-size: 1rem;
-    font-weight: bold;
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
   }
 
-  .source-link {
-    font-size: 0.875rem;
+  /* The whole card is the link; the src link sits above it */
+  .card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .plus {
+    display: inline-block;
+    width: 1.1rem;
+    font-weight: normal;
     color: var(--theme-text-dim);
-    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .src {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
 
     &:hover {
-      color: var(--theme-text-subtle);
-      text-decoration: underline;
+      color: var(--theme-text);
     }
   }
 
-  .project-description {
+  .desc,
+  .meta {
+    padding-left: 1.1rem;
+  }
+
+  .desc {
     color: var(--theme-text-subtle);
-    margin-bottom: 0.5rem;
-    font-size: 1rem;
+    font-size: 0.9rem;
+    line-height: 1.5;
     text-wrap: pretty;
   }
 
-  .project-tech {
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
     color: var(--theme-text-dim);
-    margin-bottom: 0.5rem;
-    font-size: 0.75rem;
+  }
 
-    span {
-      color: var(--theme-text-subtle);
+  .card:hover {
+    .card-media {
+      border-color: hsl(0 0% 30%);
+    }
+
+    .plus {
+      color: var(--theme-accent);
+    }
+
+    .card-link {
+      color: var(--theme-text);
+    }
+  }
+
+  .card:has(.card-link:focus-visible) .card-media {
+    border-color: var(--theme-text-subtle);
+  }
+
+  @media (max-width: 768px) {
+    .work {
+      padding-top: 2.5rem;
+      gap: 2.25rem;
+    }
+
+    .flagship-body {
+      flex-direction: column;
+      gap: 1.25rem;
+      padding: 1.25rem;
+    }
+
+    .specs {
+      width: auto;
+    }
+
+    .cards {
+      grid-template-columns: 1fr;
+    }
+
+    .card.wide .card-media {
+      aspect-ratio: 16 / 10;
     }
   }
 </style>
