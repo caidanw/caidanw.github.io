@@ -29,7 +29,6 @@ const socials = [
 <BreadcrumbLayout>
   <div class="home">
     <canvas class="sky" aria-hidden="true"></canvas>
-    <div class="scrim" aria-hidden="true"></div>
 
     <div class="column">
       <section class="intro">
@@ -158,20 +157,18 @@ const socials = [
     flex-direction: column;
   }
 
+  /* The canvas only covers the part of the page where the sky is visible, so the shader
+     doesn't draw pixels that would be hidden behind the text. The mask fades its left edge
+     in under the column instead of painting a dark gradient on top. */
   .sky {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    top: 0;
+    bottom: 0;
+    left: 36%;
+    width: 64%;
     height: 100%;
     opacity: 0.6;
-  }
-
-  /* Keeps the text legible: solid behind the column, clear over the right half */
-  .scrim {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, var(--sky-bg) 0%, rgb(10 10 10 / 0.95) 38%, rgb(10 10 10 / 0) 72%);
-    pointer-events: none;
+    mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.05) 3%, black 56%);
   }
 
   .column {
@@ -326,16 +323,14 @@ const socials = [
 
   /* Phones: the first screen is the sky and the intro; the index starts just below the fold */
   @media (max-width: 768px) {
+    /* Phones: the sky sits above the intro and fades out behind it */
     .sky {
-      inset: 0 0 auto 0;
-      height: calc(100svh - var(--breadcrumb-header-height));
+      left: 0;
+      bottom: auto;
+      width: 100%;
+      height: calc((100svh - var(--breadcrumb-header-height)) * 0.85);
       opacity: 0.85;
-    }
-
-    .scrim {
-      inset: 0 0 auto 0;
-      height: calc(100svh - var(--breadcrumb-header-height));
-      background: linear-gradient(180deg, rgb(10 10 10 / 0) 0%, rgb(10 10 10 / 0.1) 30%, rgb(10 10 10 / 0.88) 68%, var(--sky-bg) 100%);
+      mask-image: linear-gradient(180deg, black 0%, rgb(0 0 0 / 0.9) 35%, rgb(0 0 0 / 0.12) 80%, transparent 100%);
     }
 
     .column {
