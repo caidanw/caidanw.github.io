@@ -88,18 +88,13 @@ const socials = [
 </BreadcrumbLayout>
 
 <script>
-  import { createAsciiCloudsRenderer, presets, stateToParams, type AsciiCloudsState } from '@/lib/ascii-clouds'
+  import { createAsciiCloudsLoop, createAsciiCloudsRenderer, showcase, stateToParams } from '@/lib/ascii-clouds'
 
   const canvas = document.querySelector<HTMLCanvasElement>('.sky')!
   const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
 
   // A new sky on every visit; the corner link reopens this exact one in the experiment
-  const state = {
-    ...presets.default,
-    noiseIntensity: 0,
-    noiseSeed: Math.random().toString(36).substring(2, 8),
-  } as AsciiCloudsState
-
+  const state = { ...showcase, noiseSeed: Math.random().toString(36).substring(2, 8) }
   const renderer = createAsciiCloudsRenderer(canvas)
 
   if (renderer) {
@@ -107,37 +102,19 @@ const socials = [
     specimen.querySelector('[data-seed]')!.textContent = state.noiseSeed
     specimen.hidden = false
 
+    const loop = createAsciiCloudsLoop(renderer, state, { fps: 30 })
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    // Start a little way in so the first frame already has shape
-    let time = 20
-    let last = performance.now()
-    let frame: number | null = null
-
-    const tick = (now: number) => {
-      time += ((now - last) / 1000) * state.timeSpeed
-      last = now
-      renderer.render(state, time)
-      frame = requestAnimationFrame(tick)
-    }
-
     const start = () => {
-      if (frame !== null || reducedMotion.matches || document.hidden) return
-      last = performance.now()
-      frame = requestAnimationFrame(tick)
+      if (!reducedMotion.matches && !document.hidden) loop.start()
     }
 
-    const stop = () => {
-      if (frame !== null) cancelAnimationFrame(frame)
-      frame = null
-    }
-
-    renderer.render(state, time)
+    loop.draw()
     start()
 
-    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()))
-    reducedMotion.addEventListener('change', () => (reducedMotion.matches ? stop() : start()))
+    document.addEventListener('visibilitychange', () => (document.hidden ? loop.stop() : start()))
+    reducedMotion.addEventListener('change', () => (reducedMotion.matches ? loop.stop() : start()))
     window.addEventListener('resize', () => {
-      if (frame === null) renderer.render(state, time)
+      if (!loop.running) loop.draw()
     })
   } else {
     canvas.remove()
@@ -148,6 +125,9 @@ const socials = [
   .home {
     --sky-bg: #0a0a0a;
     --column: 34rem;
+    --column-inset: clamp(1.25rem, 6.5vw, 6rem);
+    /* Right edge of the text column */
+    --column-end: calc(var(--column-inset) + var(--column));
 
     position: relative;
     min-height: calc(100dvh - var(--breadcrumb-header-height));
@@ -158,24 +138,39 @@ const socials = [
   }
 
   /* The canvas only covers the part of the page where the sky is visible, so the shader
-     doesn't draw pixels that would be hidden behind the text. The mask fades its left edge
-     in under the column instead of painting a dark gradient on top. */
+     doesn't draw pixels that would be hidden behind the text. It starts a little before the
+     right edge of the text column and fades in over 20rem with an eased mask (a straight
+     linear ramp shows a visible edge). */
   .sky {
     position: absolute;
     top: 0;
     bottom: 0;
-    left: 36%;
-    width: 64%;
+    left: calc(var(--column-end) - 8rem);
+    right: 0;
+    width: auto;
     height: 100%;
     opacity: 0.6;
-    mask-image: linear-gradient(90deg, transparent 0%, rgb(0 0 0 / 0.05) 3%, black 56%);
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      rgb(0 0 0 / 0.02) 2rem,
+      rgb(0 0 0 / 0.07) 4rem,
+      rgb(0 0 0 / 0.16) 6rem,
+      rgb(0 0 0 / 0.28) 8rem,
+      rgb(0 0 0 / 0.43) 10rem,
+      rgb(0 0 0 / 0.58) 12rem,
+      rgb(0 0 0 / 0.72) 14rem,
+      rgb(0 0 0 / 0.85) 16rem,
+      rgb(0 0 0 / 0.94) 18rem,
+      black 20rem
+    );
   }
 
   .column {
     position: relative;
     width: min(var(--column), 100%);
     box-sizing: content-box;
-    padding: clamp(2rem, 7vh, 4.5rem) clamp(1.25rem, 6.5vw, 6rem) 5.5rem;
+    padding: clamp(2rem, 7vh, 4.5rem) var(--column-inset) 5.5rem;
     display: flex;
     flex-direction: column;
     gap: clamp(2rem, 6vh, 3.25rem);
@@ -322,26 +317,46 @@ const socials = [
   }
 
   /* Phones: the first screen is the sky and the intro; the index starts just below the fold */
-  @media (max-width: 768px) {
-    /* Phones: the sky sits above the intro and fades out behind it */
+  /* Narrow screens don't leave room for the sky beside the column, so it moves above the
+     intro and fades out behind it. --name-top sets where the name starts on the first screen. */
+  @media (max-width: 960px) {
+    .home {
+      --name-top: 50svh;
+    }
+
     .sky {
       left: 0;
+      right: 0;
       bottom: auto;
-      width: 100%;
-      height: calc((100svh - var(--breadcrumb-header-height)) * 0.85);
+      height: calc(var(--name-top) - var(--breadcrumb-header-height) + 5rem);
       opacity: 0.85;
-      mask-image: linear-gradient(180deg, black 0%, rgb(0 0 0 / 0.9) 35%, rgb(0 0 0 / 0.12) 80%, transparent 100%);
+      mask-image: linear-gradient(
+        180deg,
+        black 0%,
+        black 40%,
+        rgb(0 0 0 / 0.94) 46%,
+        rgb(0 0 0 / 0.85) 52%,
+        rgb(0 0 0 / 0.72) 58%,
+        rgb(0 0 0 / 0.57) 64%,
+        rgb(0 0 0 / 0.42) 70%,
+        rgb(0 0 0 / 0.28) 76%,
+        rgb(0 0 0 / 0.16) 82%,
+        rgb(0 0 0 / 0.07) 88%,
+        rgb(0 0 0 / 0.02) 94%,
+        transparent 100%
+      );
     }
 
     .column {
-      width: auto;
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(var(--column) + 2.5rem);
       padding: 0 1.25rem 3rem;
-      gap: 1.5rem;
+      gap: 2rem;
     }
 
     .intro {
-      min-height: calc(100svh - var(--breadcrumb-header-height) - 4.5rem);
-      justify-content: flex-end;
+      padding-top: calc(var(--name-top) - var(--breadcrumb-header-height));
     }
 
     .bio {

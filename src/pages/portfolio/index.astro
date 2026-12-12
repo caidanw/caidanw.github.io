@@ -101,7 +101,7 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
 </BreadcrumbLayout>
 
 <script>
-  import { createAsciiCloudsRenderer, presets, type AsciiCloudsState } from '@/lib/ascii-clouds'
+  import { createAsciiCloudsLoop, createAsciiCloudsRenderer, showcase } from '@/lib/ascii-clouds'
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -119,36 +119,23 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
   const renderer = canvas && createAsciiCloudsRenderer(canvas)
   if (canvas && renderer) {
     const card = canvas.closest('.card')!
-    const state = { ...presets.default, cellSize: 6, noiseIntensity: 0, noiseSeed: 'jsc5s1' } as AsciiCloudsState
-    let time = 20
-    let last = 0
-    let frame: number | null = null
+    const loop = createAsciiCloudsLoop(renderer, { ...showcase, cellSize: 9, noiseSeed: 'k3m9qa' }, { fps: 30 })
 
-    const tick = (now: number) => {
-      time += ((now - last) / 1000) * state.timeSpeed
-      last = now
-      renderer.render(state, time)
-      frame = requestAnimationFrame(tick)
-    }
-
-    renderer.render(state, time)
+    loop.draw()
     canvas.classList.add('ready')
 
     if (!reducedMotion) {
       card.addEventListener('pointerenter', () => {
-        if (frame !== null) return
-        last = performance.now()
-        frame = requestAnimationFrame(tick)
+        loop.start()
         card.classList.add('live')
       })
       card.addEventListener('pointerleave', () => {
-        if (frame !== null) cancelAnimationFrame(frame)
-        frame = null
+        loop.stop()
         card.classList.remove('live')
       })
     }
     window.addEventListener('resize', () => {
-      if (frame === null) renderer.render(state, time)
+      if (!loop.running) loop.draw()
     })
   }
 </script>
