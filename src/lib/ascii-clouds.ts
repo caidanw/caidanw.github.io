@@ -66,8 +66,8 @@ export function stateToParams(state: AsciiCloudsState): URLSearchParams {
 
 /**
  * The look used on the homepage and the portfolio card: the Terminal colors with a gentler
- * warp and evenly spread glyph thresholds, so clouds read as X cores, O rings, then + - .
- * toward the edges instead of solid blocks of X.
+ * warp and glyph thresholds in even steps, so each cloud grades from X cores through O, +
+ * and - to dots at its edges instead of solid blocks of X.
  */
 export const showcase: Omit<AsciiCloudsState, 'noiseSeed'> = {
   cellSize: 12,
@@ -81,11 +81,13 @@ export const showcase: Omit<AsciiCloudsState, 'noiseSeed'> = {
   timeSpeed: 0.8,
   hue: 120,
   saturation: 0.9,
-  threshold1: 0.1,
+  // Even steps from 0 to 1: dot, dash, plus, ring, cross. A cell's glyph is also faded by its
+  // brightness, so dots near 0 stay faint instead of filling the empty sky.
+  threshold1: 0,
   threshold2: 0.2,
-  threshold3: 0.32,
-  threshold4: 0.46,
-  threshold5: 0.62,
+  threshold3: 0.4,
+  threshold4: 0.6,
+  threshold5: 0.8,
 }
 
 export const presets: Record<string, Partial<AsciiCloudsState>> = {
@@ -613,7 +615,9 @@ export function createAsciiCloudsRenderer(
     const width = Math.floor(rect.width * dpr)
     const height = Math.floor(rect.height * dpr)
 
-    if (canvas.width !== width || canvas.height !== height) {
+    // Also check the framebuffer: a renderer rebuilt after context loss starts without one even
+    // though the canvas already has the right size
+    if (canvas.width !== width || canvas.height !== height || !framebuffer) {
       canvas.width = width
       canvas.height = height
       createFramebuffer(width, height)
@@ -621,7 +625,6 @@ export function createAsciiCloudsRenderer(
     }
     return false
   }
-
 
   function render(state: AsciiCloudsState, time: number) {
     resize()
@@ -673,27 +676,39 @@ export function createAsciiCloudsRenderer(
   return { resize, render }
 }
 
-export interface AsciiCloudsLoop {
+export interface AsciiClouds {
+  /** Start animating. Ignored while the tab is hidden; it resumes when the tab returns. */
   start(): void
   stop(): void
-  /** Draw the current frame once, e.g. after a resize while stopped */
-  draw(): void
   readonly running: boolean
 }
 
 /**
- * Animates a renderer at a capped frame rate. Time advances with the real clock, so the clouds
- * move at the same speed whatever the frame rate.
+ * Draws `state` into `canvas` and animates it at a capped frame rate on request. Time follows
+ * the real clock, so the clouds move at the same speed whatever the frame rate.
+ *
+ * It also redraws as soon as the canvas changes size (resizing clears a WebGL canvas, so
+ * waiting for the next animation frame would flash blank), rebuilds the renderer if the GPU
+ * drops the WebGL context, and pauses while the tab is hidden.
+ *
+ * Returns null when the browser has no WebGL2.
  */
-export function createAsciiCloudsLoop(
-  renderer: AsciiCloudsRenderer,
+export function mountAsciiClouds(
+  canvas: HTMLCanvasElement,
   state: AsciiCloudsState,
   { fps = 30, startTime = 20 }: { fps?: number; startTime?: number } = {},
-): AsciiCloudsLoop {
+): AsciiClouds | null {
+  let renderer = createAsciiCloudsRenderer(canvas)
+  if (!renderer) return null
+
   const interval = 1000 / fps
   let time = startTime
   let last = 0
   let frame: number | null = null
+  // Whether the caller wants it animating, separate from whether a frame is scheduled
+  let wanted = false
+
+  const draw = () => renderer?.render(state, time)
 
   const tick = (now: number) => {
     frame = requestAnimationFrame(tick)
@@ -701,24 +716,52 @@ export function createAsciiCloudsLoop(
     if (now - last < interval - 1) return
     time += ((now - last) / 1000) * state.timeSpeed
     last = now
-    renderer.render(state, time)
+    draw()
   }
+
+  const schedule = () => {
+    if (frame !== null || !wanted || !renderer || document.hidden) return
+    last = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+
+  const unschedule = () => {
+    if (frame !== null) cancelAnimationFrame(frame)
+    frame = null
+  }
+
+  new ResizeObserver(() => {
+    if (renderer?.resize()) draw()
+  }).observe(canvas)
+
+  document.addEventListener('visibilitychange', () => (document.hidden ? unschedule() : schedule()))
+
+  canvas.addEventListener('webglcontextlost', (event) => {
+    // preventDefault tells the browser we want the context back
+    event.preventDefault()
+    unschedule()
+    renderer = null
+  })
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    renderer = createAsciiCloudsRenderer(canvas)
+    draw()
+    schedule()
+  })
+
+  draw()
 
   return {
     start() {
-      if (frame !== null) return
-      last = performance.now()
-      frame = requestAnimationFrame(tick)
+      wanted = true
+      schedule()
     },
     stop() {
-      if (frame !== null) cancelAnimationFrame(frame)
-      frame = null
-    },
-    draw() {
-      renderer.render(state, time)
+      wanted = false
+      unschedule()
     },
     get running() {
-      return frame !== null
+      return wanted
     },
   }
 }
