@@ -4,6 +4,7 @@ import GithubIcon from '@/assets/icon_github.svg'
 import LinkedInIcon from '@/assets/icon_linkedin.svg'
 import ThreadsIcon from '@/assets/icon_threads.svg'
 import TwitterIcon from '@/assets/icon_twitter.svg'
+import { INTDEV_URL, SOCIALS, type SocialId } from '@/consts'
 import { experiments, flagship } from '@/data/work'
 import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
 
@@ -19,13 +20,15 @@ const allWork = [flagship, ...experiments]
 // The homepage shows the top three; the Work row links to the rest
 const featured = allWork.slice(0, 3)
 
-const socials = [
-  { href: 'https://github.com/caidanw', label: 'GitHub', Icon: GithubIcon },
-  { href: 'https://bsky.app/profile/caidan.dev', label: 'Bluesky', Icon: BlueskyIcon },
-  { href: 'https://twitter.com/caidanwilliams', label: 'X (Twitter)', Icon: TwitterIcon },
-  { href: 'https://www.threads.com/@caidan.dev', label: 'Threads', Icon: ThreadsIcon },
-  { href: 'https://linkedin.com/in/caidan-williams', label: 'LinkedIn', Icon: LinkedInIcon },
-]
+const icons = {
+  github: GithubIcon,
+  bluesky: BlueskyIcon,
+  x: TwitterIcon,
+  threads: ThreadsIcon,
+  linkedin: LinkedInIcon,
+} satisfies Record<SocialId, unknown>
+
+const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
 ---
 
 <BreadcrumbLayout>
@@ -36,7 +39,7 @@ const socials = [
       <section class="intro">
         <h1>Caidan Williams</h1>
         <p class="bio">
-          Partner at the <a href="https://internet.dev" target="_blank" rel="noopener">Internet Development Studio</a> in Seattle. I
+          Partner at the <a href={INTDEV_URL} target="_blank" rel="noopener">Internet Development Studio</a> in Seattle. I
           write Swift, Rust, and too much TypeScript. Mainly developing websites, but starting to dabble in native apps.
         </p>
         <nav class="socials" aria-label="Elsewhere">
