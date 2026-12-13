@@ -88,7 +88,7 @@ const socials = [
 </BreadcrumbLayout>
 
 <script>
-  import { mountAsciiClouds, showcase, stateToParams } from '@/lib/ascii-clouds'
+  import { mountAsciiClouds, showcase, stateToParams, type Rgb } from '@/lib/ascii-clouds'
 
   const canvas = document.querySelector<HTMLCanvasElement>('.sky')!
   const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
@@ -97,7 +97,12 @@ const socials = [
   // The corner link reopens this exact sky in the experiment
   const state = { ...showcase }
 
-  const sky = mountAsciiClouds(canvas, state, { fps: 30 })
+  // Paint the canvas in the page's own --theme-bg so the sky, the text backdrop, and every
+  // other page share one background color
+  const rgb = getComputedStyle(canvas.parentElement!).backgroundColor.match(/[\d.]+/g)!.map(Number)
+  const background = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255] as Rgb
+
+  const sky = mountAsciiClouds(canvas, state, { fps: 30, background })
 
   if (sky) {
     specimen.href = `/portfolio/ascii_clouds/?${stateToParams(state)}`
@@ -115,7 +120,6 @@ const socials = [
 
 <style>
   .home {
-    --sky-bg: #0a0a0a;
     --column: 34rem;
     /* Space between the text and the edge of its backdrop, the same on every side. It shrinks
        on short windows so the whole block, fade included, still fits on screen. */
@@ -123,7 +127,7 @@ const socials = [
 
     position: relative;
     min-height: calc(100dvh - var(--breadcrumb-header-height));
-    background: var(--sky-bg);
+    background: var(--theme-bg);
     overflow: hidden;
     display: flex;
     flex-direction: column;
@@ -166,7 +170,7 @@ const socials = [
     position: absolute;
     inset: 0;
     z-index: -1;
-    background: var(--sky-bg);
+    background: var(--theme-bg);
     pointer-events: none;
     mask-image:
       linear-gradient(

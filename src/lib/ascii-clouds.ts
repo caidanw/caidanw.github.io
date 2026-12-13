@@ -204,10 +204,19 @@ export interface AsciiCloudsRenderer {
   render(state: AsciiCloudsState, time: number): void
 }
 
+/** RGB, each channel 0 to 1 */
+export type Rgb = [number, number, number]
+
+export interface AsciiCloudsRendererOptions {
+  preserveDrawingBuffer?: boolean
+  /** Color behind the glyphs. Defaults to near-black (#050505). */
+  background?: Rgb
+}
+
 /** Returns null when the browser has no WebGL2. */
 export function createAsciiCloudsRenderer(
   canvas: HTMLCanvasElement,
-  { preserveDrawingBuffer = false }: { preserveDrawingBuffer?: boolean } = {},
+  { preserveDrawingBuffer = false, background = [0.02, 0.02, 0.02] }: AsciiCloudsRendererOptions = {},
 ): AsciiCloudsRenderer | null {
   // ============================================
   // WebGL Setup
@@ -398,6 +407,7 @@ export function createAsciiCloudsRenderer(
     uniform float u_threshold3;
     uniform float u_threshold4;
     uniform float u_threshold5;
+    uniform vec3 u_background;
 
     // HSL to RGB conversion
     vec3 hsl2rgb(float h, float s, float l) {
@@ -487,7 +497,7 @@ export function createAsciiCloudsRenderer(
 
       // Apply color
       vec3 glyphColor = hsl2rgb(u_hue, u_saturation, 0.5 + brightness * 0.3);
-      vec3 bgColor = vec3(0.02, 0.02, 0.02);
+      vec3 bgColor = u_background;
 
       vec3 finalColor = mix(bgColor, glyphColor, glyphValue * brightness);
 
@@ -559,6 +569,7 @@ export function createAsciiCloudsRenderer(
     threshold3: gl.getUniformLocation(glyphProgram, 'u_threshold3'),
     threshold4: gl.getUniformLocation(glyphProgram, 'u_threshold4'),
     threshold5: gl.getUniformLocation(glyphProgram, 'u_threshold5'),
+    background: gl.getUniformLocation(glyphProgram, 'u_background'),
   }
 
   // Create full-screen quad
@@ -665,6 +676,7 @@ export function createAsciiCloudsRenderer(
     gl!.uniform1f(glyphUniforms.threshold3, state.threshold3)
     gl!.uniform1f(glyphUniforms.threshold4, state.threshold4)
     gl!.uniform1f(glyphUniforms.threshold5, state.threshold5)
+    gl!.uniform3f(glyphUniforms.background, ...background)
 
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4)
   }
@@ -692,9 +704,9 @@ export interface AsciiClouds {
 export function mountAsciiClouds(
   canvas: HTMLCanvasElement,
   state: AsciiCloudsState,
-  { fps = 30, startTime = 20 }: { fps?: number; startTime?: number } = {},
+  { fps = 30, startTime = 20, background }: { fps?: number; startTime?: number; background?: Rgb } = {},
 ): AsciiClouds | null {
-  let renderer = createAsciiCloudsRenderer(canvas)
+  let renderer = createAsciiCloudsRenderer(canvas, { background })
   if (!renderer) return null
 
   const interval = 1000 / fps
@@ -740,7 +752,7 @@ export function mountAsciiClouds(
   })
 
   canvas.addEventListener('webglcontextrestored', () => {
-    renderer = createAsciiCloudsRenderer(canvas)
+    renderer = createAsciiCloudsRenderer(canvas, { background })
     draw()
     schedule()
   })
