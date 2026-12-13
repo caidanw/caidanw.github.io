@@ -94,14 +94,9 @@ const socials = [
   const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
 
   // A new sky on every visit; the corner link reopens this exact one in the experiment
-  const state = { ...showcase, noiseSeed: Math.random().toString(36).substring(2, 8) }
-
-  // On narrow screens the sky is a band above the name, so a strong vignette would leave it
-  // mostly empty. Matches the 960px breakpoint in the styles.
-  const narrow = window.matchMedia('(max-width: 960px)')
-  const fitVignette = () => (state.vignetteIntensity = narrow.matches ? 0.25 : showcase.vignetteIntensity)
-  fitVignette()
-  narrow.addEventListener('change', fitVignette)
+  // The text covers the middle of the page, so the sky only shows around the edges. A light
+  // vignette keeps those edges from fading to black.
+  const state = { ...showcase, vignetteIntensity: 0.25, noiseSeed: Math.random().toString(36).substring(2, 8) }
 
   const sky = mountAsciiClouds(canvas, state, { fps: 30 })
 
@@ -124,8 +119,6 @@ const socials = [
     --sky-bg: #0a0a0a;
     --column: 34rem;
     --column-inset: clamp(1.25rem, 6.5vw, 6rem);
-    /* Right edge of the text column */
-    --column-end: calc(var(--column-inset) + var(--column));
 
     position: relative;
     min-height: calc(100dvh - var(--breadcrumb-header-height));
@@ -147,6 +140,8 @@ const socials = [
   .column {
     position: relative;
     isolation: isolate;
+    /* The block is centered on the page; the text inside stays left-aligned */
+    align-self: center;
     width: min(var(--column), 100%);
     box-sizing: content-box;
     padding: clamp(2rem, 7vh, 4.5rem) var(--column-inset) 5.5rem;
