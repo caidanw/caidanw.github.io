@@ -9,9 +9,15 @@ const selectedTheme = 'vitesse-dark'
 export default defineConfig({
   site: 'https://caidan.dev',
   trailingSlash: 'always',
-  // Boids moved out of the unlisted lab into the portfolio
+  // Old addresses. GitHub Pages can only redirect with a refresh page, which drops query
+  // strings, so old ASCII Clouds share links open the default settings.
   redirects: {
-    '/lab/boids/': '/portfolio/boids/',
+    '/lab/boids/': '/work/boids/',
+    '/portfolio/': '/work/',
+    '/portfolio/ascii_clouds/': '/work/ascii_clouds/',
+    '/portfolio/boids/': '/work/boids/',
+    '/portfolio/orbit_sim/': '/work/orbit_sim/',
+    '/portfolio/stipple_studio/': '/work/stipple_studio/',
   },
   // Astro 7 defaults to JSX-style whitespace stripping ('jsx'), which collapses
   // spaces between inline elements. Keep the HTML-aware behavior from v6.

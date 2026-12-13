@@ -64,7 +64,7 @@ export function stateToParams(state: AsciiCloudsState): URLSearchParams {
   return params
 }
 
-/** Caidan's tuned look, used on the homepage and the portfolio card. */
+/** Caidan's tuned look, used on the homepage and the card on the work page. */
 export const showcase: AsciiCloudsState = {
   cellSize: 8,
   waveAmplitude: 0.05,

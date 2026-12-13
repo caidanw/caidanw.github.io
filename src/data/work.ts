@@ -1,7 +1,7 @@
-// Every project on the site, in the order the homepage index and the portfolio show them.
-// Terminal Graph is the flagship and is laid out separately on the portfolio page.
+// Every project on the site, in the order the homepage index and the work page show them.
+// Terminal Graph is the flagship and is laid out separately on the work page.
 
-const SOURCE = 'https://github.com/caidanw/caidanw.github.io/blob/main/src/pages/portfolio'
+const SOURCE = 'https://github.com/caidanw/caidanw.github.io/blob/main/src/pages/work'
 
 export interface Project {
   name: string
@@ -48,7 +48,7 @@ export const experiments: Project[] = [
   },
   {
     name: 'ASCII Clouds',
-    href: '/portfolio/ascii_clouds/',
+    href: '/work/ascii_clouds/',
     type: 'sketch',
     description:
       'Domain-warped simplex noise drawn with five glyphs. Every setting is saved in the URL, so a link reproduces the exact frame.',
@@ -59,7 +59,7 @@ export const experiments: Project[] = [
   },
   {
     name: 'Boids',
-    href: '/portfolio/boids/',
+    href: '/work/boids/',
     type: 'sim',
     description: 'Three species share one energy loop. Predators eat herbivores, and scavengers turn the carrion back into food.',
     stack: 'Canvas 2D',
@@ -69,7 +69,7 @@ export const experiments: Project[] = [
   },
   {
     name: 'Orbit Simulation',
-    href: '/portfolio/orbit_sim/',
+    href: '/work/orbit_sim/',
     type: 'sim',
     description: 'N-body gravity with softened forces. Drag on empty space to launch a body, or drag a body to move it.',
     stack: 'Canvas 2D',
@@ -79,7 +79,7 @@ export const experiments: Project[] = [
   },
   {
     name: 'Stipple Studio',
-    href: '/portfolio/stipple_studio/',
+    href: '/work/stipple_studio/',
     type: 'tool',
     description: 'Turns an image into as many as 50,000 dots and shows each step of the process on its own canvas.',
     stack: 'Canvas 2D',
