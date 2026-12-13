@@ -70,6 +70,13 @@ const socials = [
             ))
           }
           <li>
+            <a href="/work/">
+              <span class="num">—</span>
+              <span class="name">All work</span>
+              <span class="kind">{index.length} total</span>
+            </a>
+          </li>
+          <li>
             <a href="/blog/">
               <span class="num">—</span>
               <span class="name">Writing</span>
@@ -80,7 +87,7 @@ const socials = [
       </nav>
     </div>
 
-    <a class="specimen" href="/portfolio/ascii_clouds/" hidden>
+    <a class="specimen" href="/work/ascii_clouds/" hidden>
       <span class="specimen-seed">ascii_clouds · seed <span data-seed></span></span>
       <span class="specimen-open">Open this seed →</span>
     </a>
@@ -105,7 +112,7 @@ const socials = [
   const sky = mountAsciiClouds(canvas, state, { fps: 30, background })
 
   if (sky) {
-    specimen.href = `/portfolio/ascii_clouds/?${stateToParams(state)}`
+    specimen.href = `/work/ascii_clouds/?${stateToParams(state)}`
     specimen.querySelector('[data-seed]')!.textContent = state.noiseSeed
     specimen.hidden = false
 
