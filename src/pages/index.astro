@@ -94,8 +94,8 @@ const socials = [
   const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
 
   // A new sky on every visit; the corner link reopens this exact one in the experiment
-  // The corner link reopens this exact sky in the experiment
-  const state = { ...showcase }
+  // A new sky on every visit; the corner link reopens this exact one in the experiment
+  const state = { ...showcase, noiseSeed: Math.random().toString(36).substring(2, 8) }
 
   // Paint the canvas in the page's own --theme-bg so the sky, the text backdrop, and every
   // other page share one background color
