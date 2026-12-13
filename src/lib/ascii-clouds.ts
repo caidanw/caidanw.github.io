@@ -64,30 +64,26 @@ export function stateToParams(state: AsciiCloudsState): URLSearchParams {
   return params
 }
 
-/**
- * The look used on the homepage and the portfolio card: the Terminal colors with a gentler
- * warp and glyph thresholds in even steps, so each cloud grades from X cores through O, +
- * and - to dots at its edges instead of solid blocks of X.
- */
-export const showcase: Omit<AsciiCloudsState, 'noiseSeed'> = {
-  cellSize: 12,
-  waveAmplitude: 0.18,
-  waveSpeed: 0.4,
-  noiseIntensity: 0.015,
-  vignetteIntensity: 0.65,
-  vignetteRadius: 0.55,
-  brightnessAdjust: -0.12,
-  contrastAdjust: 1.45,
-  timeSpeed: 0.8,
-  hue: 120,
-  saturation: 0.9,
-  // Even steps from 0 to 1: dot, dash, plus, ring, cross. A cell's glyph is also faded by its
-  // brightness, so dots near 0 stay faint instead of filling the empty sky.
+/** Caidan's tuned look, used on the homepage and the portfolio card. */
+export const showcase: AsciiCloudsState = {
+  cellSize: 8,
+  waveAmplitude: 0.05,
+  waveSpeed: 1,
+  noiseIntensity: 0.05,
+  vignetteIntensity: 0.75,
+  vignetteRadius: 0.75,
+  brightnessAdjust: 0.1,
+  contrastAdjust: 0.95,
+  timeSpeed: 0.6,
+  hue: 121,
+  saturation: 1,
+  // Even steps from 0 to 1: dot, dash, plus, ring, cross
   threshold1: 0,
-  threshold2: 0.2,
-  threshold3: 0.4,
-  threshold4: 0.6,
-  threshold5: 0.8,
+  threshold2: 0.25,
+  threshold3: 0.5,
+  threshold4: 0.75,
+  threshold5: 1,
+  noiseSeed: '9wpbrf',
 }
 
 export const presets: Record<string, Partial<AsciiCloudsState>> = {

@@ -94,9 +94,8 @@ const socials = [
   const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
 
   // A new sky on every visit; the corner link reopens this exact one in the experiment
-  // The text covers the middle of the page, so the sky only shows around the edges. A light
-  // vignette keeps those edges from fading to black.
-  const state = { ...showcase, vignetteIntensity: 0.25, noiseSeed: Math.random().toString(36).substring(2, 8) }
+  // The corner link reopens this exact sky in the experiment
+  const state = { ...showcase }
 
   const sky = mountAsciiClouds(canvas, state, { fps: 30 })
 

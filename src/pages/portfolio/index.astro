@@ -116,7 +116,7 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
 
   // ASCII Clouds: the card's preview is the real shader, animated while the card is hovered
   const canvas = document.querySelector<HTMLCanvasElement>('.live-clouds')
-  const clouds = canvas && mountAsciiClouds(canvas, { ...showcase, cellSize: 9, noiseSeed: 'k3m9qa' }, { fps: 30 })
+  const clouds = canvas && mountAsciiClouds(canvas, { ...showcase }, { fps: 30 })
   if (canvas && clouds) {
     const card = canvas.closest('.card')!
     canvas.classList.add('ready')
