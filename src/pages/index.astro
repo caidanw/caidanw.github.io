@@ -117,7 +117,9 @@ const socials = [
   .home {
     --sky-bg: #0a0a0a;
     --column: 34rem;
-    --column-inset: clamp(1.25rem, 6.5vw, 6rem);
+    /* Space between the text and the edge of its backdrop, the same on every side. It shrinks
+       on short windows so the whole block, fade included, still fits on screen. */
+    --halo: clamp(2.5rem, 7vh, 4.5rem);
 
     position: relative;
     min-height: calc(100dvh - var(--breadcrumb-header-height));
@@ -144,7 +146,8 @@ const socials = [
     align-self: center;
     width: min(var(--column), 100%);
     box-sizing: content-box;
-    padding: clamp(2rem, 6vh, 4rem) var(--column-inset);
+    /* Same space on all four sides of the text; the backdrop fills this padding */
+    padding: var(--halo);
     display: flex;
     flex-direction: column;
     gap: clamp(2rem, 6vh, 3.25rem);
@@ -154,12 +157,14 @@ const socials = [
      around it instead of being pushed to one half of the page. Two eased masks (horizontal and
      vertical) are intersected to make a soft-edged rectangle. */
   .column::before {
-    --feather-x: 7rem;
-    --feather-y: 4.5rem;
+    /* Equal feather on every side; it starts 1rem outside the text so the text itself always
+       sits on solid background */
+    --feather-x: calc(var(--halo) - 1rem);
+    --feather-y: calc(var(--halo) - 1rem);
 
     content: '';
     position: absolute;
-    inset: -2.5rem -3.5rem -2rem -3.5rem;
+    inset: 0;
     z-index: -1;
     background: var(--sky-bg);
     pointer-events: none;
