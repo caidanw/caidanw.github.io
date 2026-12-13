@@ -3,7 +3,7 @@ import INTDEV from '@/components/INTDEV.astro'
 
 const links = [
   { href: '/work/', label: 'work' },
-  { href: '/blog/', label: 'writing' },
+  { href: '/writing/', label: 'writing' },
 ]
 
 const path = Astro.url.pathname
@@ -25,6 +25,8 @@ const path = Astro.url.pathname
     display: flex;
     align-items: center;
     gap: 1.5rem;
+    /* Never squeezed; the breadcrumbs give up space first */
+    flex-shrink: 0;
     font-family: var(--font-mono);
     font-size: 0.75rem;
   }

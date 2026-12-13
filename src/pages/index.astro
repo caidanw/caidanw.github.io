@@ -5,16 +5,11 @@ import LinkedInIcon from '@/assets/icon_linkedin.svg'
 import ThreadsIcon from '@/assets/icon_threads.svg'
 import TwitterIcon from '@/assets/icon_twitter.svg'
 import { INTDEV_URL, SOCIALS, type SocialId } from '@/consts'
+import { getPosts } from '@/data/posts'
 import { experiments, flagship } from '@/data/work'
 import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
 
-interface Post {
-  frontmatter: { draft?: boolean }
-}
-
-const postCount = Object.values(import.meta.glob<Post>(['./blog/*.md', '!./blog/_*.md'], { eager: true })).filter(
-  (post) => !post.frontmatter.draft,
-).length
+const postCount = getPosts().length
 
 const allWork = [flagship, ...experiments]
 // The homepage shows the top three; the Work row links to the rest
@@ -82,7 +77,7 @@ const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
             </a>
           </li>
           <li>
-            <a href="/blog/">
+            <a href="/writing/">
               <span class="num">—</span>
               <span class="name">Writing</span>
               <span class="kind">{postCount} posts</span>

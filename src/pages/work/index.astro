@@ -14,8 +14,8 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
 ---
 
 <BreadcrumbLayout title="Work - Caidan Williams" description="Terminal Graph, Fireside, and a few canvas experiments">
-  <main class="work">
-    <h1>Work</h1>
+  <main class="page">
+    <h1 class="page-title">Work</h1>
 
     <article class="flagship">
       <a class="flagship-media" href={flagship.href} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
@@ -135,22 +135,6 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
 </script>
 
 <style>
-  .work {
-    max-width: 60rem;
-    margin: 0 auto;
-    padding: 3.5rem 1.5rem 6rem;
-    display: flex;
-    flex-direction: column;
-    gap: 3rem;
-  }
-
-  h1 {
-    font-size: 2.5rem;
-    line-height: 1.1;
-    font-weight: 700;
-    letter-spacing: -0.01em;
-  }
-
   /* Terminal Graph */
   .flagship {
     border: 1px solid var(--theme-border);
@@ -239,24 +223,6 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-  }
-
-  .section-label {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    padding-bottom: 0.6rem;
-    border-bottom: 1px solid var(--theme-border);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--theme-text-dim);
-
-    h2 {
-      font-size: inherit;
-      font-weight: normal;
-      text-transform: uppercase;
-      letter-spacing: 0.14em;
-    }
   }
 
   .cards {
@@ -387,11 +353,6 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
   }
 
   @media (max-width: 768px) {
-    .work {
-      padding-top: 2.5rem;
-      gap: 2.25rem;
-    }
-
     .flagship-body {
       flex-direction: column;
       gap: 1.25rem;

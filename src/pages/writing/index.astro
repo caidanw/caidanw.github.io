@@ -1,0 +1,109 @@
+---
+import { getPosts } from '@/data/posts'
+import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
+import { formatShortPostDate } from '@/lib/date'
+
+const posts = getPosts({ includeDrafts: import.meta.env.DEV })
+---
+
+<BreadcrumbLayout title="Writing - Caidan Williams" description="Posts by Caidan Williams">
+  <main class="page">
+    <h1 class="page-title">Writing</h1>
+
+    <section aria-labelledby="posts-label">
+      <div class="section-label">
+        <h2 id="posts-label">Posts</h2>
+        <a href="/rss.xml">rss ↗</a>
+      </div>
+
+      <ol class="posts">
+        {
+          posts.map((post) => (
+            <li class="post">
+              <h3>
+                <a class="post-link" href={post.url}>
+                  <span class="plus" aria-hidden="true">
+                    +
+                  </span>
+                  {post.title}
+                </a>
+              </h3>
+              {post.description && <p class="desc">{post.description}</p>}
+              <p class="meta">
+                <time datetime={post.date}>{formatShortPostDate(post.date)}</time> · {post.readingMinutes} min read
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+  </main>
+</BreadcrumbLayout>
+
+<style>
+  .posts {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* Same row language as the work cards: grey + that turns red, a description, a mono meta
+     line, and the whole row is the link */
+  .post {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--theme-border);
+  }
+
+  h3 {
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+
+  .post-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .plus {
+    display: inline-block;
+    width: 1.1rem;
+    font-weight: normal;
+    color: var(--theme-text-dim);
+    transition: color 0.2s ease;
+  }
+
+  .desc,
+  .meta {
+    padding-left: 1.1rem;
+  }
+
+  .desc {
+    color: var(--theme-text-subtle);
+    font-size: 0.95rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--theme-text-dim);
+  }
+
+  .post:hover {
+    .plus {
+      color: var(--theme-accent);
+    }
+
+    .post-link {
+      color: var(--theme-text);
+    }
+  }
+</style>
