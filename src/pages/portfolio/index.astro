@@ -101,7 +101,7 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
 </BreadcrumbLayout>
 
 <script>
-  import { createAsciiCloudsLoop, createAsciiCloudsRenderer, showcase } from '@/lib/ascii-clouds'
+  import { mountAsciiClouds, showcase } from '@/lib/ascii-clouds'
 
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -116,27 +116,21 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
 
   // ASCII Clouds: the card's preview is the real shader, animated while the card is hovered
   const canvas = document.querySelector<HTMLCanvasElement>('.live-clouds')
-  const renderer = canvas && createAsciiCloudsRenderer(canvas)
-  if (canvas && renderer) {
+  const clouds = canvas && mountAsciiClouds(canvas, { ...showcase, cellSize: 9, noiseSeed: 'k3m9qa' }, { fps: 30 })
+  if (canvas && clouds) {
     const card = canvas.closest('.card')!
-    const loop = createAsciiCloudsLoop(renderer, { ...showcase, cellSize: 9, noiseSeed: 'k3m9qa' }, { fps: 30 })
-
-    loop.draw()
     canvas.classList.add('ready')
 
     if (!reducedMotion) {
       card.addEventListener('pointerenter', () => {
-        loop.start()
+        clouds.start()
         card.classList.add('live')
       })
       card.addEventListener('pointerleave', () => {
-        loop.stop()
+        clouds.stop()
         card.classList.remove('live')
       })
     }
-    window.addEventListener('resize', () => {
-      if (!loop.running) loop.draw()
-    })
   }
 </script>
 
