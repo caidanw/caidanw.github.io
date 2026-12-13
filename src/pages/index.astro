@@ -15,7 +15,9 @@ const postCount = Object.values(import.meta.glob<Post>(['./blog/*.md', '!./blog/
   (post) => !post.frontmatter.draft,
 ).length
 
-const index = [flagship, ...experiments]
+const allWork = [flagship, ...experiments]
+// The homepage shows the top three; the Work row links to the rest
+const featured = allWork.slice(0, 3)
 
 const socials = [
   { href: 'https://github.com/caidanw', label: 'GitHub', Icon: GithubIcon },
@@ -51,7 +53,7 @@ const socials = [
       <nav class="index" aria-label="Work">
         <ol>
           {
-            index.map((project, i) => (
+            featured.map((project, i) => (
               <li>
                 <a
                   href={project.href}
@@ -72,8 +74,8 @@ const socials = [
           <li>
             <a href="/work/">
               <span class="num">—</span>
-              <span class="name">All work</span>
-              <span class="kind">{index.length} total</span>
+              <span class="name">Work</span>
+              <span class="kind">all {allWork.length}</span>
             </a>
           </li>
           <li>
