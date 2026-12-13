@@ -36,8 +36,8 @@ const socials = [
       <section class="intro">
         <h1>Caidan Williams</h1>
         <p class="bio">
-          Partner at the Internet Development Studio in Seattle. I write Swift, Rust, and too much TypeScript. Mainly developing
-          websites, but starting to dabble in native apps.
+          Partner at the <a href="https://internet.dev" target="_blank" rel="noopener">Internet Development Studio</a> in Seattle. I
+          write Swift, Rust, and too much TypeScript. Mainly developing websites, but starting to dabble in native apps.
         </p>
         <nav class="socials" aria-label="Elsewhere">
           {
@@ -230,6 +230,15 @@ const socials = [
     line-height: 1.55;
     color: hsl(0 0% 84%);
     text-wrap: pretty;
+  }
+
+  /* Uses the site-wide link color and red hover from global.css; the underline is only so the
+     link is visible in the middle of a sentence */
+  .bio a {
+    text-decoration: underline;
+    text-decoration-color: var(--theme-text-dim);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
   .socials {
