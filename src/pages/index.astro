@@ -86,22 +86,15 @@ const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
         </ol>
       </nav>
     </div>
-
-    <a class="specimen" href="/work/ascii_clouds/" hidden>
-      <span class="specimen-seed">ascii_clouds · seed <span data-seed></span></span>
-      <span class="specimen-open">Open this seed →</span>
-    </a>
   </div>
 </BreadcrumbLayout>
 
 <script>
-  import { mountAsciiClouds, showcase, stateToParams, type Rgb } from '@/lib/ascii-clouds'
+  import { mountAsciiClouds, showcase, type Rgb } from '@/lib/ascii-clouds'
 
   const canvas = document.querySelector<HTMLCanvasElement>('.sky')!
-  const specimen = document.querySelector<HTMLAnchorElement>('.specimen')!
 
-  // A new sky on every visit; the corner link reopens this exact one in the experiment
-  // A new sky on every visit; the corner link reopens this exact one in the experiment
+  // A new sky on every visit
   const state = { ...showcase, noiseSeed: Math.random().toString(36).substring(2, 8) }
 
   // Paint the canvas in the page's own --theme-bg so the sky, the text backdrop, and every
@@ -112,10 +105,6 @@ const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
   const sky = mountAsciiClouds(canvas, state, { fps: 30, background })
 
   if (sky) {
-    specimen.href = `/work/ascii_clouds/?${stateToParams(state)}`
-    specimen.querySelector('[data-seed]')!.textContent = state.noiseSeed
-    specimen.hidden = false
-
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
     const update = () => (reducedMotion.matches ? sky.stop() : sky.start())
     update()
@@ -327,40 +316,6 @@ const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
     }
   }
 
-  .specimen {
-    position: absolute;
-    right: 1.5rem;
-    bottom: 1.5rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-    padding: 0.6rem 0.9rem;
-    border: 1px solid var(--theme-border);
-    border-radius: 0.6rem;
-    background: rgb(18 18 18 / 0.86);
-    backdrop-filter: blur(4px);
-
-    &[hidden] {
-      display: none;
-    }
-  }
-
-  .specimen-seed {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    color: var(--theme-text-dim);
-  }
-
-  .specimen-open {
-    font-size: 0.85rem;
-    color: var(--theme-text);
-  }
-
-  .specimen:hover .specimen-open {
-    color: var(--theme-accent);
-  }
-
-  /* Phones: the first screen is the sky and the intro; the index starts just below the fold */
   /* Narrow screens don't leave room for the sky beside the column, so it moves above the
      intro and fades out behind it. --name-top sets where the name starts on the first screen. */
   @media (max-width: 960px) {
@@ -417,17 +372,5 @@ const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
       padding: 0;
     }
 
-    .specimen {
-      top: 0.75rem;
-      right: 0.75rem;
-      bottom: auto;
-      flex-direction: row;
-      padding: 0.35rem 0.7rem;
-      border-radius: 999px;
-    }
-
-    .specimen-open {
-      display: none;
-    }
   }
 </style>
