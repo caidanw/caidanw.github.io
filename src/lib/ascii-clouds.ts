@@ -211,18 +211,24 @@ export interface AsciiCloudsRendererOptions {
   preserveDrawingBuffer?: boolean
   /** Color behind the glyphs. Defaults to near-black (#050505). */
   background?: Rgb
+  /**
+   * How the browser reads the canvas colors. 'display-p3' shows the same values with the wider
+   * gamut of modern displays, so the greens come out deeper. Browsers without support keep sRGB.
+   */
+  colorSpace?: PredefinedColorSpace
 }
 
 /** Returns null when the browser has no WebGL2. */
 export function createAsciiCloudsRenderer(
   canvas: HTMLCanvasElement,
-  { preserveDrawingBuffer = false, background = [0.02, 0.02, 0.02] }: AsciiCloudsRendererOptions = {},
+  { preserveDrawingBuffer = false, background = [0.02, 0.02, 0.02], colorSpace = 'srgb' }: AsciiCloudsRendererOptions = {},
 ): AsciiCloudsRenderer | null {
   // ============================================
   // WebGL Setup
   // ============================================
   const gl = canvas.getContext('webgl2', { preserveDrawingBuffer })
   if (!gl) return null
+  if ('drawingBufferColorSpace' in gl) gl.drawingBufferColorSpace = colorSpace
 
   // Shader sources
   const vertexShaderSource = `#version 300 es
@@ -704,9 +710,14 @@ export interface AsciiClouds {
 export function mountAsciiClouds(
   canvas: HTMLCanvasElement,
   state: AsciiCloudsState,
-  { fps = 30, startTime = 20, background }: { fps?: number; startTime?: number; background?: Rgb } = {},
+  {
+    fps = 30,
+    startTime = 20,
+    background,
+    colorSpace,
+  }: { fps?: number; startTime?: number; background?: Rgb; colorSpace?: PredefinedColorSpace } = {},
 ): AsciiClouds | null {
-  let renderer = createAsciiCloudsRenderer(canvas, { background })
+  let renderer = createAsciiCloudsRenderer(canvas, { background, colorSpace })
   if (!renderer) return null
 
   const interval = 1000 / fps
@@ -752,7 +763,7 @@ export function mountAsciiClouds(
   })
 
   canvas.addEventListener('webglcontextrestored', () => {
-    renderer = createAsciiCloudsRenderer(canvas, { background })
+    renderer = createAsciiCloudsRenderer(canvas, { background, colorSpace })
     draw()
     schedule()
   })

@@ -102,7 +102,7 @@ const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
   const rgb = getComputedStyle(canvas.parentElement!).backgroundColor.match(/[\d.]+/g)!.map(Number)
   const background = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255] as Rgb
 
-  const sky = mountAsciiClouds(canvas, state, { fps: 30, background })
+  const sky = mountAsciiClouds(canvas, state, { fps: 30, background, colorSpace: 'display-p3' })
 
   if (sky) {
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
