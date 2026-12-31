@@ -27,10 +27,10 @@ You can test this by visiting my tool [Chromatic Breach](https://caidan.dev/arti
 
 Some notes about this tool:
 
-- Boosting the color too far often distorts the characteristics of the color to the point where it may no longer _feel_ the like the same color. I've found that the 0.025-0.050 chroma boost is the best for retaining that color feel.
+- Boosting the color too far often distorts the characteristics of the color to the point where it may no longer _feel_ like the same color. I've found that the 0.025-0.050 chroma boost is the best for retaining that color feel.
 - While you can put in any hex code you'd like, the color works best with already vibrant colors. Same goes for anything on the pure neutral grayscale (since technically the chroma value isn't used for pure grays). I've pre-loaded the tool with a handful of pop culture colors that are fun to play around with to get a sense of which chroma boost values work best.
 - Due to the nature of how `oklch` is laid out, there will be a point where boosting the chroma more won't do anything for the color and you'll be clipped to the edge of the P3 color gamut. The best colors for chroma boosting are green, red, and blue in that order.
 - There is a handy little CSS snippet generator if you'd like to use the color on your site, which includes a fallback to the original HEX code if the display doesn't support the P3 gamut.
-- If you're on a MacBook, make sure to turn off True Tone and Night Shift to get the best experience and prevent the chroma boosting from not working.
+- If you're on a MacBook, make sure to turn off True Tone and Night Shift to get the best experience and keep the chroma boosting working.
 
 Thanks for reading, I'll be creating more fun tools like this in the future on my [artifacts/](https://caidan.dev/artifacts/) site.

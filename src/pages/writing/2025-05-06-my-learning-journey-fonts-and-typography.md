@@ -62,7 +62,7 @@ Very few are used in modern designs, with the exception being retro game fonts a
 
 ### Vector Fonts
 
-Vector fonts are mathematical formulas that define the stroke and fill of a glyph. They're able to scale cleanly to any size without loosing clarity.
+Vector fonts are mathematical formulas that define the stroke and fill of a glyph. They're able to scale cleanly to any size without losing clarity.
 
 <figure class="on-white">
 
