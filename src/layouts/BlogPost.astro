@@ -145,6 +145,38 @@ const post = getPosts({ includeDrafts: true }).find((p) => trim(p.url) === trim(
       }
     }
 
+    img {
+      width: 100%;
+      height: auto;
+      border-radius: 0.5rem;
+    }
+
+    figure {
+      margin: 0 0 1.5lh;
+
+      /* Markdown wraps each image in a paragraph. Not `> p`: Astro scopes that to this file's
+         own markup, which Markdown output isn't */
+      p {
+        margin-bottom: 0.75rem;
+      }
+    }
+
+    /* Dark ink on a transparent image would vanish on the dark page */
+    figure.on-white img {
+      background: #fff;
+      padding: 1.5rem;
+    }
+
+    figcaption {
+      font-size: 0.85rem;
+      line-height: 1.5;
+      color: var(--theme-text-dim);
+
+      p {
+        margin-bottom: 0;
+      }
+    }
+
     code {
       font-size: 0.875rem;
       font-family: var(--font-mono);
