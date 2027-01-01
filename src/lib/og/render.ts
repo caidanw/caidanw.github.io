@@ -15,11 +15,12 @@ const size = { width: OG_WIDTH, height: OG_HEIGHT }
 const BACKGROUND: [number, number, number] = [18, 18, 18]
 
 // Satori can't read the variable woff2 files the site uses, so it gets plain woff copies
-const nunito = (weight: number) => readFile(resolve(`node_modules/@fontsource/nunito/files/nunito-latin-${weight}-normal.woff`))
+const fontsource = (name: string, weight: number) =>
+  readFile(resolve(`node_modules/@fontsource/${name}/files/${name}-latin-${weight}-normal.woff`))
 const fonts = [
-  { name: 'Nunito', weight: 600 as const, data: await nunito(600) },
-  { name: 'Nunito', weight: 700 as const, data: await nunito(700) },
-  { name: 'Nunito', weight: 900 as const, data: await nunito(900) },
+  { name: 'Nunito', weight: 600 as const, data: await fontsource('nunito', 600) },
+  { name: 'Nunito', weight: 700 as const, data: await fontsource('nunito', 700) },
+  { name: 'Jersey 15', weight: 400 as const, data: await fontsource('jersey-15', 400) },
   { name: 'ServerMono', weight: 400 as const, data: await readFile(resolve('src/assets/fonts/ServerMono-Regular.woff')) },
 ]
 
@@ -31,39 +32,55 @@ const textLayer = async (root: Node) => Buffer.from(await satori(root as unknown
 
 const raw = { raw: { ...size, channels: 3 as const } }
 
-/** Fill behind the glyphs in the name. Lighter is more solid; darker shows the glyphs more. */
-const LETTER_FILL: [number, number, number] = [18, 92, 42]
+/** Size of one background character in the name image, in pixels */
+const NAME_CELL = 14
 
-/** The default image: the name filled with glyphs, glowing inside the clouds */
-export async function renderNameImage(): Promise<Buffer> {
-  const line = { fontSize: 258, fontWeight: 900, lineHeight: 0.9, letterSpacing: -4, color: '#fff' }
-  const name = div(
-    { width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'Nunito' },
-    SITE_TITLE.split(' ').map((word) => div(line, word)),
-  )
-  const shape = sharp(await textLayer(name))
-    .ensureAlpha()
+/**
+ * A word in Jersey 15 as rows of on/off cells. It's a pixel font, so at this size each of its
+ * pixels (1/27 em) is exactly one background character.
+ */
+async function wordCells(word: string): Promise<boolean[][]> {
+  const text = div({ fontFamily: 'Jersey 15', fontSize: NAME_CELL * 27, lineHeight: 1, color: '#fff' }, word)
+  const { data, info } = await sharp(await textLayer(text))
+    .trim()
     .extractChannel('alpha')
-  const letters = await shape.clone().raw().toBuffer()
-  const nearLetters = await shape.clone().blur(14).raw().toBuffer()
-  const state = { ...showcase, cellSize: 8 }
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  const middle = (cell: number) => Math.floor((cell + 0.5) * NAME_CELL)
+  return Array.from({ length: Math.round(info.height / NAME_CELL) }, (_, row) =>
+    Array.from({ length: Math.round(info.width / NAME_CELL) }, (_, column) => data[middle(row) * info.width + middle(column)] > 127),
+  )
+}
+
+/** The default image: the clouds' own characters turn bold and bright to spell the name */
+export async function renderNameImage(): Promise<Buffer> {
+  const words = await Promise.all(SITE_TITLE.split(' ').map(wordCells))
+  const gap = 2
+  const letters = new Set<string>()
+  let top = Math.round((OG_HEIGHT / NAME_CELL - words.reduce((rows, word) => rows + word.length + gap, -gap)) / 2)
+  for (const word of words) {
+    const left = Math.round((OG_WIDTH / NAME_CELL - word[0].length) / 2)
+    word.forEach((cells, row) => cells.forEach((on, column) => on && letters.add(`${left + column},${top + row}`)))
+    top += word.length + gap
+  }
+  const inLetter = (x: number, y: number) => letters.has(`${Math.floor(x / NAME_CELL)},${Math.floor(y / NAME_CELL)}`)
+
+  const shape = Buffer.alloc(OG_WIDTH * OG_HEIGHT)
+  for (let i = 0; i < shape.length; i++) if (inLetter(i % OG_WIDTH, Math.floor(i / OG_WIDTH))) shape[i] = 255
+  const nearLetters = await sharp(shape, { raw: { ...size, channels: 1 } }).blur(16).extractChannel(0).raw().toBuffer()
 
   const pixels = drawClouds({
     ...size,
-    state,
+    state: { ...showcase, cellSize: NAME_CELL },
     background: BACKGROUND,
-    // Dimmer than on the site, and more so around the letters so their edges stand out
-    adjust: (cloud, x, y) => cloud * 0.62 * (1 - (0.5 * nearLetters[Math.floor(y) * OG_WIDTH + Math.floor(x)]) / 255),
+    bold: (x, y) => (inLetter(x, y) ? 0.09 : 0),
+    adjust: (cloud, x, y) =>
+      inLetter(x, y)
+        ? // Always a ring or a cross; the clouds still show as the mix between them
+          Math.min(1, 0.95 + cloud * 0.12)
+        : // Dimmer than on the site, and more so around the letters so their edges stand out
+          cloud * 0.8 * (1 - (0.8 * nearLetters[Math.floor(y) * OG_WIDTH + Math.floor(x)]) / 255),
   })
-  // All rings and crosses; the clouds still show through as the mix between them
-  const filled = drawClouds({ ...size, state, background: LETTER_FILL, adjust: (cloud) => Math.min(1, 0.8 + cloud * 0.24) })
-
-  // Cut the filled layer to the real letter shapes, so curves are smooth instead of stepping
-  // along the glyph grid
-  for (const [i, alpha] of letters.entries()) {
-    if (alpha === 0) continue
-    for (let c = i * 3; c < i * 3 + 3; c++) pixels[c] += Math.round(((filled[c] - pixels[c]) * alpha) / 255)
-  }
   return sharp(pixels, raw).png({ compressionLevel: 9 }).toBuffer()
 }
 

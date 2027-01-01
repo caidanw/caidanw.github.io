@@ -78,8 +78,11 @@ function brightnessAt(state: AsciiCloudsState, time: number, aspect: number, u: 
   return clamp((visible + state.brightnessAdjust) * state.contrastAdjust)
 }
 
-/** Coverage (0 to 1) of the glyph for `brightness` at a point inside its cell */
-function glyph(state: AsciiCloudsState, brightness: number, x: number, y: number): number {
+/**
+ * Coverage (0 to 1) of the glyph for `brightness` at a point inside its cell. `bold` thickens
+ * rings and crosses, in cell widths.
+ */
+function glyph(state: AsciiCloudsState, brightness: number, x: number, y: number, bold: number): number {
   const s = smoothstep
   const band = (v: number, a: number, b: number) => s(a, a + 0.05, v) * s(b, b - 0.05, v)
   const dist = Math.hypot(x - 0.5, y - 0.5)
@@ -87,11 +90,12 @@ function glyph(state: AsciiCloudsState, brightness: number, x: number, y: number
   if (brightness < state.threshold2) return s(0.2, 0.15, dist)
   if (brightness < state.threshold3) return band(y, 0.35, 0.65) * band(x, 0.15, 0.85)
   if (brightness < state.threshold4) return Math.max(band(y, 0.35, 0.65) * band(x, 0.1, 0.9), band(x, 0.35, 0.65) * band(y, 0.1, 0.9))
-  if (brightness < state.threshold5) return s(0.4, 0.35, dist) * s(0.2, 0.25, dist)
+  if (brightness < state.threshold5) return s(0.4 + bold, 0.35 + bold, dist) * s(0.2 - bold, 0.25 - bold, dist)
   const cx = x - 0.5
   const cy = y - 0.5
-  const lines = Math.max(s(0.15, 0.1, Math.abs(cx - cy)), s(0.15, 0.1, Math.abs(cx + cy)))
-  return lines * s(0.45, 0.4, Math.abs(cx)) * s(0.45, 0.4, Math.abs(cy))
+  const line = (d: number) => s(0.15 + bold, 0.1 + bold, Math.abs(d))
+  const edge = (d: number) => s(0.45 + bold, 0.4 + bold, Math.abs(d))
+  return Math.max(line(cx - cy), line(cx + cy)) * edge(cx) * edge(cy)
 }
 
 function hslToRgb(h: number, s: number, l: number): number[] {
@@ -123,10 +127,12 @@ export interface CloudImageOptions {
   background: [number, number, number]
   /** Changes a cell's brightness, given its center in pixels from the top left */
   adjust?: (brightness: number, x: number, y: number) => number
+  /** Thickens a cell's glyph, in cell widths, given its center */
+  bold?: (x: number, y: number) => number
 }
 
 /** Draws one frame as raw RGB pixels */
-export function drawClouds({ width, height, state, time = 20, background, adjust }: CloudImageOptions): Buffer {
+export function drawClouds({ width, height, state, time = 20, background, adjust, bold }: CloudImageOptions): Buffer {
   const pixels = Buffer.alloc(width * height * 3, Buffer.from(background))
   const size = state.cellSize
   const columns = Math.ceil(width / size)
@@ -138,12 +144,13 @@ export function drawClouds({ width, height, state, time = 20, background, adjust
       const centerY = (row + 0.5) * size
       const cloud = brightnessAt(state, time, width / height, centerX / width, 1 - centerY / height)
       const brightness = adjust ? adjust(cloud, centerX, centerY) : cloud
+      const weight = bold?.(centerX, centerY) ?? 0
       const ink = p3ToSrgb(hslToRgb(state.hue, state.saturation, 0.5 + brightness * 0.3))
       const color = ink.map((c, k) => c * 255 * brightness + background[k] * (1 - brightness))
 
       for (let y = 0; y < size && row * size + y < height; y++) {
         for (let x = 0; x < size && column * size + x < width; x++) {
-          const coverage = glyph(state, brightness, (x + 0.5) / size, (y + 0.5) / size)
+          const coverage = glyph(state, brightness, (x + 0.5) / size, (y + 0.5) / size, weight)
           if (coverage === 0) continue
           const i = ((row * size + y) * width + column * size + x) * 3
           for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(background[c] * (1 - coverage) + color[c] * coverage)
