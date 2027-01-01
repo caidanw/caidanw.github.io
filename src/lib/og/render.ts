@@ -20,7 +20,7 @@ const fontsource = (name: string, weight: number) =>
 const fonts = [
   { name: 'Nunito', weight: 600 as const, data: await fontsource('nunito', 600) },
   { name: 'Nunito', weight: 700 as const, data: await fontsource('nunito', 700) },
-  { name: 'Jersey 15', weight: 400 as const, data: await fontsource('jersey-15', 400) },
+  { name: 'Nunito', weight: 900 as const, data: await fontsource('nunito', 900) },
   { name: 'ServerMono', weight: 400 as const, data: await readFile(resolve('src/assets/fonts/ServerMono-Regular.woff')) },
 ]
 
@@ -28,60 +28,56 @@ type Style = Record<string, string | number>
 type Node = { type: 'div'; props: { style: Style; children?: string | Node[] } }
 const div = (style: Style, children?: string | Node[]): Node => ({ type: 'div', props: { style: { display: 'flex', ...style }, children } })
 
-const textLayer = async (root: Node) => Buffer.from(await satori(root as unknown as Parameters<typeof satori>[0], { ...size, fonts }))
+const textLayer = async (root: Node, layer = size) =>
+  Buffer.from(await satori(root as unknown as Parameters<typeof satori>[0], { ...layer, fonts }))
 
 const raw = { raw: { ...size, channels: 3 as const } }
 
-/** Size of one background character in the name image, in pixels */
-const NAME_CELL = 14
-
-/**
- * A word in Jersey 15 as rows of on/off cells. It's a pixel font, so at this size each of its
- * pixels (1/27 em) is exactly one background character.
- */
-async function wordCells(word: string): Promise<boolean[][]> {
-  const text = div({ fontFamily: 'Jersey 15', fontSize: NAME_CELL * 27, lineHeight: 1, color: '#fff' }, word)
-  const { data, info } = await sharp(await textLayer(text))
-    .trim()
-    .extractChannel('alpha')
-    .raw()
-    .toBuffer({ resolveWithObject: true })
-  const middle = (cell: number) => Math.floor((cell + 0.5) * NAME_CELL)
-  return Array.from({ length: Math.round(info.height / NAME_CELL) }, (_, row) =>
-    Array.from({ length: Math.round(info.width / NAME_CELL) }, (_, column) => data[middle(row) * info.width + middle(column)] > 127),
-  )
-}
+/** The name image is double size, so its small characters stay sharp */
+const nameSize = { width: OG_WIDTH * 2, height: OG_HEIGHT * 2 }
+/** Size of one character in the name image, in pixels */
+const NAME_CELL = 10
 
 /** The default image: the clouds' own characters turn bold and bright to spell the name */
 export async function renderNameImage(): Promise<Buffer> {
-  const words = await Promise.all(SITE_TITLE.split(' ').map(wordCells))
-  const gap = 2
-  const letters = new Set<string>()
-  let top = Math.round((OG_HEIGHT / NAME_CELL - words.reduce((rows, word) => rows + word.length + gap, -gap)) / 2)
-  for (const word of words) {
-    const left = Math.round((OG_WIDTH / NAME_CELL - word[0].length) / 2)
-    word.forEach((cells, row) => cells.forEach((on, column) => on && letters.add(`${left + column},${top + row}`)))
-    top += word.length + gap
-  }
-  const inLetter = (x: number, y: number) => letters.has(`${Math.floor(x / NAME_CELL)},${Math.floor(y / NAME_CELL)}`)
+  const { width, height } = nameSize
+  const line = { fontSize: 516, fontWeight: 900, lineHeight: 0.9, letterSpacing: -8, color: '#fff' }
+  const name = div(
+    { width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'Nunito' },
+    SITE_TITLE.split(' ').map((word) => div(line, word)),
+  )
+  const shape = sharp(await textLayer(name, nameSize))
+    .ensureAlpha()
+    .extractChannel('alpha')
+  const letters = await shape.clone().raw().toBuffer()
+  const nearLetters = await shape.clone().blur(28).raw().toBuffer()
 
-  const shape = Buffer.alloc(OG_WIDTH * OG_HEIGHT)
-  for (let i = 0; i < shape.length; i++) if (inLetter(i % OG_WIDTH, Math.floor(i / OG_WIDTH))) shape[i] = 255
-  const nearLetters = await sharp(shape, { raw: { ...size, channels: 1 } }).blur(16).extractChannel(0).raw().toBuffer()
+  /** How much of the cell centered here is inside a letter, 0 to 1 */
+  const coverage = (centerX: number, centerY: number) => {
+    const left = centerX - NAME_CELL / 2
+    const top = centerY - NAME_CELL / 2
+    let sum = 0
+    for (let y = top; y < top + NAME_CELL; y++) for (let x = left; x < left + NAME_CELL; x++) sum += letters[y * width + x]
+    return sum / (NAME_CELL ** 2 * 255)
+  }
 
   const pixels = drawClouds({
-    ...size,
+    ...nameSize,
     state: { ...showcase, cellSize: NAME_CELL },
     background: BACKGROUND,
-    bold: (x, y) => (inLetter(x, y) ? 0.09 : 0),
-    adjust: (cloud, x, y) =>
-      inLetter(x, y)
-        ? // Always a ring or a cross; the clouds still show as the mix between them
-          Math.min(1, 0.95 + cloud * 0.12)
-        : // Dimmer than on the site, and more so around the letters so their edges stand out
-          cloud * 0.8 * (1 - (0.8 * nearLetters[Math.floor(y) * OG_WIDTH + Math.floor(x)]) / 255),
+    bold: (x, y) => (coverage(x, y) > 0.35 ? 0.06 : 0),
+    adjust: (cloud, x, y) => {
+      // Dimmer than on the site, and more so around the letters so their edges stand out
+      const behind = cloud * 0.7 * (1 - (0.7 * nearLetters[y * width + x]) / 255)
+      // All rings and crosses; the clouds still show as the mix between them
+      const letter = Math.min(1, 0.9 + cloud * 0.2)
+      const inside = coverage(x, y)
+      if (inside < 0.12) return behind
+      // Cells only partly in a letter step down to rings and pluses, which rounds off the curves
+      return Math.max(behind, 0.35 + (letter - 0.35) * Math.min(1, inside / 0.8))
+    },
   })
-  return sharp(pixels, raw).png({ compressionLevel: 9 }).toBuffer()
+  return sharp(pixels, { raw: { ...nameSize, channels: 3 } }).png({ compressionLevel: 9 }).toBuffer()
 }
 
 export interface PageImage {
