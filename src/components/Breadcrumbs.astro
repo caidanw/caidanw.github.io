@@ -1,4 +1,9 @@
 ---
+interface Props {
+  /** Label for the last crumb instead of its URL segment */
+  currentLabel?: string
+}
+
 interface Crumb {
   label: string
   href: string
@@ -16,6 +21,8 @@ for (const segment of segments) {
     href: `${currentPath}/`,
   })
 }
+
+if (Astro.props.currentLabel && crumbs.length > 1) crumbs[crumbs.length - 1].label = Astro.props.currentLabel
 ---
 
 <nav class="breadcrumbs" aria-label="Breadcrumb">
@@ -44,14 +51,21 @@ for (const segment of segments) {
     font-size: 0.75rem;
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
     gap: 0.25rem 0.5rem;
+    /* Stay on one line; a long last crumb (a post title) is cut off with an ellipsis */
+    min-width: 0;
   }
 
   .crumb-wrapper {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
+    flex-shrink: 0;
+
+    &:last-child {
+      flex-shrink: 1;
+      min-width: 0;
+    }
   }
 
   .separator {
@@ -67,6 +81,12 @@ for (const segment of segments) {
 
   .crumb.current {
     color: var(--theme-text-dim);
+    /* Post titles can be long; keep the header on one line */
+    max-width: 40ch;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   a.crumb {

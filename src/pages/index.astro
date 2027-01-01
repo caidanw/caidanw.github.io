@@ -4,179 +4,373 @@ import GithubIcon from '@/assets/icon_github.svg'
 import LinkedInIcon from '@/assets/icon_linkedin.svg'
 import ThreadsIcon from '@/assets/icon_threads.svg'
 import TwitterIcon from '@/assets/icon_twitter.svg'
-import Layout from '@/layouts/Layout.astro'
+import { INTDEV_URL, SOCIALS, type SocialId } from '@/consts'
+import { getPosts } from '@/data/posts'
+import { experiments, flagship } from '@/data/work'
+import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
+
+const postCount = getPosts().length
+
+const allWork = [flagship, ...experiments]
+// The homepage shows the top three; the Work row links to the rest
+const featured = allWork.slice(0, 3)
+
+const icons = {
+  github: GithubIcon,
+  bluesky: BlueskyIcon,
+  x: TwitterIcon,
+  threads: ThreadsIcon,
+  linkedin: LinkedInIcon,
+} satisfies Record<SocialId, unknown>
+
+const socials = SOCIALS.map((social) => ({ ...social, Icon: icons[social.id] }))
 ---
 
-<Layout>
-  <div class="container">
-    <main>
-      <div class="cols">
-        <div class="identity">
-          <h1>I'm <strong>Caidan Williams</strong></h1>
-          <p class="tagline">
-            Partner at the Internet Development Studio in Seattle. I write Swift, Rust, and too much TypeScript. Mainly developing
-            websites, but starting to dabble in native apps.
-          </p>
-        </div>
+<BreadcrumbLayout>
+  <div class="home">
+    <canvas class="sky" aria-hidden="true"></canvas>
 
-        <aside class="rail">
-          <div class="rail-group">
-            <h2 class="rail-label">Pages</h2>
-            <nav class="rail-nav" aria-label="Site pages">
-              <a class="list" href="/blog/">Blog</a>
-              <a class="list" href="/portfolio/">Portfolio</a>
-            </nav>
-          </div>
+    <div class="column">
+      <section class="intro">
+        <h1>Caidan Williams</h1>
+        <p class="bio">
+          Partner at the <a href={INTDEV_URL} target="_blank" rel="noopener">Internet Development Studio</a> in Seattle. I
+          write Swift, Rust, and too much TypeScript. Mainly developing websites, but starting to dabble in native apps.
+        </p>
+        <nav class="socials" aria-label="Elsewhere">
+          {
+            socials.map(({ href, label, Icon }) => (
+              <a href={href} aria-label={label} target="_blank" rel="noopener">
+                <Icon />
+              </a>
+            ))
+          }
+        </nav>
+      </section>
 
-          <div class="rail-group">
-            <h2 class="rail-label">Elsewhere</h2>
-            <nav class="socials" aria-label="Social Media Links">
-              <a href="https://github.com/caidanw" aria-label="GitHub Profile" target="_blank" rel="noopener">
-                <GithubIcon />
-              </a>
-              <a href="https://bsky.app/profile/caidan.dev" aria-label="Bluesky Profile" target="_blank" rel="noopener">
-                <BlueskyIcon />
-              </a>
-              <a href="https://twitter.com/caidanwilliams" aria-label="Twitter Profile" target="_blank" rel="noopener">
-                <TwitterIcon />
-              </a>
-              <a href="https://threads.net/@ancientsunshine" aria-label="Threads Profile" target="_blank" rel="noopener">
-                <ThreadsIcon />
-              </a>
-              <a href="https://linkedin.com/in/caidan-williams" aria-label="LinkedIn Profile" target="_blank" rel="noopener">
-                <LinkedInIcon />
-              </a>
-              <a href="https://internet.dev" aria-label="Internet Development Studio Company" target="_blank" rel="noopener" class="intdev">
-                <svg viewBox="0 0 218 104" fill="currentColor" aria-hidden="true">
-                  <path
-                    d="m0 104 17.8841115-25.9808562h59.6300974c6.3930371 0 12.3762642-3.145051 16.0044493-8.4177974l12.1358418-17.6341643h-69.848028l17.8841115-25.9808562h61.7228605c5.081645 0 9.840906-2.5051015 12.725969-6.6948565l6.322003-9.1890186c4.349451-6.32291993 11.534788-10.1024508 19.206432-10.1024508h64.143473l-17.884112 25.9808562h-59.548135c-6.393037 0-12.376264 3.145051-16.004449 8.4177974l-12.108522 17.5958767h69.831636l-17.884111 25.9808563h-61.706469c-5.0816447 0-9.8409057 2.5051015-12.7259686 6.6948564l-6.3438599 9.2218365c-4.3494509 6.3229195-11.5347875 10.1024505-19.206432 10.1024505h-64.2308985z"
-                  ></path>
-                </svg>
-                <span>INTDEV</span>
-              </a>
-            </nav>
-          </div>
-        </aside>
-      </div>
-    </main>
+      <nav class="index" aria-label="Work">
+        <ol>
+          {
+            featured.map((project, i) => (
+              <li>
+                <a
+                  href={project.href}
+                  class:list={{ flagship: project === flagship }}
+                  target={project.external ? '_blank' : undefined}
+                  rel={project.external ? 'noopener' : undefined}
+                >
+                  <span class="num">{String(i + 1).padStart(2, '0')}</span>
+                  <span class="name">{project.name}</span>
+                  <span class="kind">
+                    {project.type}
+                    {project.external && ' ↗'}
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+          <li>
+            <a href="/work/">
+              <span class="num">—</span>
+              <span class="name">Work</span>
+              <span class="kind">all {allWork.length}</span>
+            </a>
+          </li>
+          <li>
+            <a href="/writing/">
+              <span class="num">—</span>
+              <span class="name">Writing</span>
+              <span class="kind">{postCount} posts</span>
+            </a>
+          </li>
+        </ol>
+      </nav>
+    </div>
   </div>
-</Layout>
+</BreadcrumbLayout>
+
+<script>
+  import { mountAsciiClouds, showcase, type Rgb } from '@/lib/ascii-clouds'
+
+  const canvas = document.querySelector<HTMLCanvasElement>('.sky')!
+
+  // A new sky on every visit
+  const state = { ...showcase, noiseSeed: Math.random().toString(36).substring(2, 8) }
+
+  // Paint the canvas in the page's own --theme-bg so the sky, the text backdrop, and every
+  // other page share one background color
+  const rgb = getComputedStyle(canvas.parentElement!).backgroundColor.match(/[\d.]+/g)!.map(Number)
+  const background = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255] as Rgb
+
+  const sky = mountAsciiClouds(canvas, state, { fps: 30, background, colorSpace: 'display-p3' })
+
+  if (sky) {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => (reducedMotion.matches ? sky.stop() : sky.start())
+    update()
+    reducedMotion.addEventListener('change', update)
+  } else {
+    canvas.remove()
+  }
+</script>
 
 <style>
-  .container {
+  .home {
+    --column: 34rem;
+    /* Space between the text and the edge of its backdrop, the same on every side. It shrinks
+       on short windows so the whole block, fade included, still fits on screen. */
+    --halo: clamp(2.5rem, 7vh, 4.5rem);
+
+    position: relative;
+    min-height: calc(100dvh - var(--breadcrumb-header-height));
+    background: var(--theme-bg);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100dvh;
+    /* Center the column vertically too; if it's taller than the screen it starts at the top */
+    justify-content: safe center;
   }
 
-  main {
+  /* The sky fills the whole page. Only the text gets a solid backdrop (.column::before). */
+  .sky {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    max-width: 54rem;
-    padding: 2rem 1.5rem;
+    height: 100%;
   }
 
-  .cols {
+  .column {
+    position: relative;
+    isolation: isolate;
+    /* The block is centered on the page; the text inside stays left-aligned */
+    align-self: center;
+    width: min(var(--column), 100%);
+    box-sizing: content-box;
+    /* Same space on all four sides of the text; the backdrop fills this padding */
+    padding: var(--halo);
     display: flex;
-    align-items: start;
-    gap: 3rem;
+    flex-direction: column;
+    gap: clamp(2rem, 6vh, 3.25rem);
   }
 
-  .identity {
-    flex: 1 1 auto;
-    min-width: 0;
+  /* A solid backdrop that hugs the text and feathers out on every side, so the sky shows all
+     around it instead of being pushed to one half of the page. Two eased masks (horizontal and
+     vertical) are intersected to make a soft-edged rectangle. */
+  .column::before {
+    /* Equal feather on every side; it starts 1rem outside the text so the text itself always
+       sits on solid background */
+    --feather-x: calc(var(--halo) - 1rem);
+    --feather-y: calc(var(--halo) - 1rem);
+
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--theme-bg);
+    pointer-events: none;
+    mask-image:
+      linear-gradient(
+        90deg,
+        transparent 0,
+        rgb(0 0 0 / 0.15) calc(var(--feather-x) * 0.25),
+        rgb(0 0 0 / 0.5) calc(var(--feather-x) * 0.5),
+        rgb(0 0 0 / 0.85) calc(var(--feather-x) * 0.75),
+        black var(--feather-x),
+        black calc(100% - var(--feather-x)),
+        rgb(0 0 0 / 0.85) calc(100% - var(--feather-x) * 0.75),
+        rgb(0 0 0 / 0.5) calc(100% - var(--feather-x) * 0.5),
+        rgb(0 0 0 / 0.15) calc(100% - var(--feather-x) * 0.25),
+        transparent 100%
+      ),
+      linear-gradient(
+        180deg,
+        transparent 0,
+        rgb(0 0 0 / 0.15) calc(var(--feather-y) * 0.25),
+        rgb(0 0 0 / 0.5) calc(var(--feather-y) * 0.5),
+        rgb(0 0 0 / 0.85) calc(var(--feather-y) * 0.75),
+        black var(--feather-y),
+        black calc(100% - var(--feather-y)),
+        rgb(0 0 0 / 0.85) calc(100% - var(--feather-y) * 0.75),
+        rgb(0 0 0 / 0.5) calc(100% - var(--feather-y) * 0.5),
+        rgb(0 0 0 / 0.15) calc(100% - var(--feather-y) * 0.25),
+        transparent 100%
+      );
+    mask-composite: intersect;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
   }
 
   h1 {
-    font-weight: normal;
-    font-size: 2rem;
+    font-size: clamp(2.6rem, 5.2vw, 4.25rem);
+    line-height: 1.03;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: hsl(0 0% 95%);
   }
 
-  .tagline {
-    margin-top: 0.85rem;
-    font-size: 1.15rem;
-    line-height: 1.5;
+  .bio {
+    font-size: 1.2rem;
+    line-height: 1.55;
+    color: hsl(0 0% 84%);
     text-wrap: pretty;
   }
 
-  .rail {
-    flex: 0 0 13rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    border-left: 1px solid var(--theme-border);
-    padding-left: 1.9rem;
-  }
-
-  .rail-label {
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    font-weight: normal;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    color: var(--theme-text-dim);
-    margin-bottom: 0.6rem;
-  }
-
-  .rail-nav {
-    display: flex;
-    flex-direction: column;
-    gap: 0.6rem;
+  /* Uses the site-wide link color and red hover from global.css; the underline is only so the
+     link is visible in the middle of a sentence */
+  .bio a {
+    text-decoration: underline;
+    /* 40% of the link color: quiet at rest, and it turns faint red on hover */
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
   .socials {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1.1rem;
+    gap: 0.4rem;
+    /* Pull the first icon's hit area left so the glyph lines up with the text:
+       (hit area - icon) / 2 */
+    margin-left: -0.6rem;
 
     a {
-      display: inline-flex;
-      align-items: center;
-
-      svg {
-        width: 1.35rem;
-        height: 1.35rem;
-        fill: var(--theme-text);
-        transition: fill 0.2s ease;
-      }
-
-      &:hover svg {
-        fill: var(--theme-accent);
-      }
+      display: grid;
+      place-items: center;
+      width: 2.6rem;
+      height: 2.6rem;
+      color: hsl(0 0% 84%);
     }
 
-    a.intdev {
-      gap: 0.4rem;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      letter-spacing: 0.04em;
+    a :global(svg) {
+      width: 1.4rem;
+      height: 1.4rem;
+      fill: currentColor;
+      transition: fill 0.2s ease;
     }
 
-    a.intdev svg {
-      width: auto;
-      height: 0.95rem;
+    a:hover :global(svg) {
+      fill: var(--theme-accent);
     }
   }
 
-  /* Fixed px, not rem: the root font-size is a vw-based clamp(), which makes
-     rem-based media queries resolve unpredictably. */
-  @media (max-width: 768px) {
-    .cols {
-      flex-direction: column;
-      /* Stacked: stretch children to full width so the rail (and its
-         full-bleed divider) spans the container regardless of content width. */
-      align-items: stretch;
-      gap: 1.9rem;
+  .index ol {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.09);
+  }
+
+  .index a {
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    padding: 0.55rem 0;
+    border-top: 1px solid rgb(255 255 255 / 0.09);
+    transition: color 0.2s ease;
+  }
+
+  .num {
+    width: 1.6rem;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+  }
+
+  .name {
+    flex: 1;
+    font-size: 1.1rem;
+    font-weight: 500;
+    color: hsl(0 0% 84%);
+    transition: color 0.2s ease;
+  }
+
+  .flagship .name {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: hsl(0 0% 95%);
+  }
+
+  .kind {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+    transition: color 0.2s ease;
+  }
+
+  .index a:hover {
+    .name {
+      color: #fff;
     }
 
-    .rail {
-      flex-basis: auto;
-      border-left: 0;
-      border-top: 1px solid var(--theme-border);
-      padding-left: 0;
-      padding-top: 1.6rem;
+    .num {
+      color: var(--theme-accent);
     }
+
+    .kind {
+      color: var(--theme-text-subtle);
+    }
+  }
+
+  /* Narrow screens don't leave room for the sky beside the column, so it moves above the
+     intro and fades out behind it. --name-top sets where the name starts on the first screen. */
+  @media (max-width: 960px) {
+    .home {
+      --name-top: 50svh;
+    }
+
+    /* Only the first screen gets sky; below it the list sits on the plain background */
+    .sky {
+      bottom: auto;
+      height: calc(100svh - var(--breadcrumb-header-height));
+    }
+
+    .column {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: calc(var(--column) + 2.5rem);
+      padding: 0 1.25rem 3rem;
+      gap: 2rem;
+    }
+
+    .intro {
+      padding-top: calc(var(--name-top) - var(--breadcrumb-header-height));
+    }
+
+    /* The intro's top padding is sky, so the backdrop starts just above the name */
+    .column::before {
+      top: calc(var(--name-top) - var(--breadcrumb-header-height) - 4rem);
+      inset-inline: -7rem;
+    }
+
+    .bio {
+      font-size: 1.05rem;
+    }
+
+    .socials {
+      gap: 0.25rem;
+      margin-left: -0.625rem;
+
+      a {
+        width: 2.75rem;
+        height: 2.75rem;
+      }
+
+      a :global(svg) {
+        width: 1.5rem;
+        height: 1.5rem;
+      }
+    }
+
+    .index a {
+      align-items: center;
+      min-height: 3.25rem;
+      padding: 0;
+    }
+
   }
 </style>

@@ -1,13 +1,19 @@
 ---
 import Breadcrumbs from '@/components/Breadcrumbs.astro'
-import INTDEV from '@/components/INTDEV.astro'
+import SiteNav from '@/components/SiteNav.astro'
 import Layout from './Layout.astro'
+import type { ComponentProps } from 'astro/types'
+
+type Props = ComponentProps<typeof Layout> & {
+  /** Label for the last breadcrumb instead of the URL segment, e.g. a post title */
+  currentLabel?: string
+}
 ---
 
 <Layout {...Astro.props}>
   <header>
-    <Breadcrumbs />
-    <INTDEV />
+    <Breadcrumbs currentLabel={Astro.props.currentLabel} />
+    <SiteNav />
   </header>
 
   <slot />
@@ -26,6 +32,7 @@ import Layout from './Layout.astro'
     display: flex;
     justify-content: space-between;
     align-items: start;
+    gap: 1.5rem;
     /* Explicit (matches the font's normal) so --breadcrumb-header-height holds even before web fonts load */
     line-height: 1.5;
   }

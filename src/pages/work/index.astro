@@ -1,0 +1,380 @@
+---
+import { experiments, flagship } from '@/data/work'
+import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
+
+const [newest, ...grid] = experiments
+
+const specs = [
+  { label: 'stack', value: flagship.stack },
+  { label: 'status', value: 'Free public beta' },
+  { label: 'platform', value: 'macOS, no account' },
+]
+
+const meta = (project: (typeof experiments)[number]) => `${project.type} · ${project.stack} · ${project.year}`
+---
+
+<BreadcrumbLayout title="Work - Caidan Williams" description="Terminal Graph, Fireside, and a few canvas experiments">
+  <main class="page">
+    <h1 class="page-title">Work</h1>
+
+    <article class="flagship">
+      <a class="flagship-media" href={flagship.href} target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
+        <video
+          src="https://intdev-global.s3.us-west-2.amazonaws.com/terminalgraph-www/composability.mp4"
+          poster={flagship.image}
+          muted
+          loop
+          playsinline
+          preload="none"
+          data-autoplay></video>
+      </a>
+      <div class="flagship-body">
+        <div class="flagship-text">
+          <h2>
+            <a href={flagship.href} target="_blank" rel="noopener">{flagship.name}</a>
+          </h2>
+          <p>{flagship.description}</p>
+        </div>
+        <dl class="specs">
+          {
+            specs.map((spec) => (
+              <div>
+                <dt>{spec.label}</dt>
+                <dd>{spec.value}</dd>
+              </div>
+            ))
+          }
+          <div>
+            <dt>site</dt>
+            <dd><a href={flagship.href} target="_blank" rel="noopener">terminalgraph.com ↗</a></dd>
+          </div>
+        </dl>
+      </div>
+    </article>
+
+    <section class="experiments" aria-labelledby="experiments-label">
+      <div class="section-label">
+        <h2 id="experiments-label">Experiments</h2>
+        <span>no libraries</span>
+      </div>
+
+      <div class="cards">
+        {
+          [newest, ...grid].map((project, i) => (
+            <article class:list={['card', { wide: i === 0 }]}>
+              <div class="card-media">
+                <img
+                  src={project.image}
+                  alt=""
+                  loading={i < 3 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  style={project.imagePosition && `object-position: ${project.imagePosition}`}
+                />
+                {project.name === 'ASCII Clouds' && <canvas class="live-clouds" aria-hidden="true" />}
+              </div>
+              <div class="card-head">
+                <h3>
+                  <a
+                    class="card-link"
+                    href={project.href}
+                    target={project.external ? '_blank' : undefined}
+                    rel={project.external ? 'noopener' : undefined}
+                  >
+                    <span class="plus" aria-hidden="true">
+                      +
+                    </span>
+                    {project.name}
+                  </a>
+                </h3>
+                <a class="src" href={project.sourceUrl} target="_blank" rel="noopener">
+                  src ↗
+                </a>
+              </div>
+              <p class="desc">{project.description}</p>
+              <p class="meta">{meta(project)}</p>
+            </article>
+          ))
+        }
+      </div>
+    </section>
+  </main>
+</BreadcrumbLayout>
+
+<script>
+  import { mountAsciiClouds, showcase } from '@/lib/ascii-clouds'
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Terminal Graph: play the muted loop only while it's on screen
+  const video = document.querySelector<HTMLVideoElement>('video[data-autoplay]')
+  if (video && !reducedMotion) {
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) video.play().catch(() => {})
+      else video.pause()
+    }).observe(video)
+  }
+
+  // ASCII Clouds: the card's preview is the real shader, animated while the card is hovered
+  const canvas = document.querySelector<HTMLCanvasElement>('.live-clouds')
+  const clouds = canvas && mountAsciiClouds(canvas, { ...showcase }, { fps: 30, colorSpace: 'display-p3' })
+  if (canvas && clouds) {
+    const card = canvas.closest('.card')!
+    canvas.classList.add('ready')
+
+    if (!reducedMotion) {
+      card.addEventListener('pointerenter', () => {
+        clouds.start()
+        card.classList.add('live')
+      })
+      card.addEventListener('pointerleave', () => {
+        clouds.stop()
+        card.classList.remove('live')
+      })
+    }
+  }
+</script>
+
+<style>
+  /* Terminal Graph */
+  .flagship {
+    border: 1px solid var(--theme-border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background: hsl(0 0% 9%);
+  }
+
+  .flagship-media {
+    display: block;
+    aspect-ratio: 52 / 27;
+    background: var(--color-blacker);
+    border-bottom: 1px solid var(--theme-border);
+
+    video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .flagship-body {
+    display: flex;
+    gap: 3rem;
+    padding: 1.5rem 1.75rem 1.75rem;
+  }
+
+  .flagship-text {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+
+    h2 {
+      font-size: 1.6rem;
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    p {
+      color: var(--theme-text-subtle);
+      line-height: 1.55;
+      text-wrap: pretty;
+    }
+  }
+
+  .specs {
+    width: 17rem;
+    flex-shrink: 0;
+    margin: 0;
+
+    div {
+      display: flex;
+      gap: 1rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid hsl(0 0% 14%);
+    }
+
+    dt {
+      width: 4rem;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      line-height: 1.6;
+      color: var(--theme-text-dim);
+    }
+
+    dd {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      line-height: 1.5;
+    }
+
+    dd a {
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+  }
+
+  /* Experiments */
+  .experiments {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2.25rem 1.25rem;
+  }
+
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+  }
+
+  .card.wide {
+    grid-column: 1 / -1;
+  }
+
+  .card-media {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    margin-bottom: 0.5rem;
+    border: 1px solid hsl(0 0% 15%);
+    border-radius: 0.6rem;
+    overflow: hidden;
+    background: var(--color-blacker);
+    transition: border-color 0.2s ease;
+
+    img,
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    canvas {
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    canvas:global(.ready) {
+      opacity: 1;
+    }
+  }
+
+  .card.wide .card-media {
+    aspect-ratio: 52 / 21;
+  }
+
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  h3 {
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+
+  /* The whole card is the link; the src link sits above it */
+  .card-link {
+    /* Flex keeps wrapped title lines clear of the +, in line with the description */
+    display: flex;
+    /* global.css makes every link position: relative, which would trap ::after in the title */
+    position: static;
+  }
+
+  .card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .plus {
+    flex: 0 0 1.1rem;
+    font-weight: normal;
+    color: var(--theme-text-dim);
+    transition: color 0.2s ease;
+  }
+
+  .src {
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--theme-text-dim);
+
+    &:hover {
+      color: var(--theme-text);
+    }
+  }
+
+  .desc,
+  .meta {
+    padding-left: 1.1rem;
+  }
+
+  .desc {
+    color: var(--theme-text-subtle);
+    font-size: 0.9rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+
+  .meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--theme-text-dim);
+  }
+
+  .card:hover {
+    .card-media {
+      border-color: hsl(0 0% 30%);
+    }
+
+    .plus {
+      color: var(--theme-accent);
+    }
+
+    .card-link {
+      color: var(--theme-text);
+    }
+  }
+
+  .card:has(.card-link:focus-visible) .card-media {
+    border-color: var(--theme-text-subtle);
+  }
+
+  @media (max-width: 768px) {
+    .flagship-body {
+      flex-direction: column;
+      gap: 1.25rem;
+      padding: 1.25rem;
+    }
+
+    .specs {
+      width: auto;
+    }
+
+    .cards {
+      grid-template-columns: 1fr;
+    }
+
+    .card.wide .card-media {
+      aspect-ratio: 16 / 10;
+    }
+  }
+</style>
