@@ -65,6 +65,13 @@ const posts = getPosts({ includeDrafts: import.meta.env.DEV })
     text-wrap: balance;
   }
 
+  .post-link {
+    /* Flex keeps wrapped title lines clear of the +, in line with the description */
+    display: flex;
+    /* global.css makes every link position: relative, which would trap ::after in the title */
+    position: static;
+  }
+
   .post-link::after {
     content: '';
     position: absolute;
@@ -72,8 +79,7 @@ const posts = getPosts({ includeDrafts: import.meta.env.DEV })
   }
 
   .plus {
-    display: inline-block;
-    width: 1.1rem;
+    flex: 0 0 1.1rem;
     font-weight: normal;
     color: var(--theme-text-dim);
     transition: color 0.2s ease;

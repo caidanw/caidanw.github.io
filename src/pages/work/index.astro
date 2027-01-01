@@ -289,6 +289,13 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
   }
 
   /* The whole card is the link; the src link sits above it */
+  .card-link {
+    /* Flex keeps wrapped title lines clear of the +, in line with the description */
+    display: flex;
+    /* global.css makes every link position: relative, which would trap ::after in the title */
+    position: static;
+  }
+
   .card-link::after {
     content: '';
     position: absolute;
@@ -296,8 +303,7 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
   }
 
   .plus {
-    display: inline-block;
-    width: 1.1rem;
+    flex: 0 0 1.1rem;
     font-weight: normal;
     color: var(--theme-text-dim);
     transition: color 0.2s ease;
