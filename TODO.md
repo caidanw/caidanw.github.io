@@ -8,7 +8,6 @@ Left over from the redesign. Mockups are in Paper: [caidan.dev — Design Review
 
 ## Known gaps
 
-- [ ] **Orbit Simulation opens on one small planet.** Open on a busier preset with long trails, closer to its thumbnail.
 - [ ] **Posts end with nowhere to go.** Add the next post and a "Reply on Bluesky" link. Mockup: Paper page 04.
 - [ ] **Experiment controls on phones** hide behind a small "+" that's easy to miss.
 - [ ] **Drafts can't be previewed in `npm run dev`.** They need a `_` prefix to stay unpublished. An Astro content collection would make `draft: true` work.
