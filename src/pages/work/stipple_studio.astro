@@ -5,14 +5,14 @@ import ssImage from '@/assets/stipple_studio.png'
 // The starting values are tuned for the Perseus picture
 const imageSliders = [
   { id: 'regionSize', label: 'Region size', unit: 'px', min: 1, max: 16, step: 1, value: 1 },
-  { id: 'levels', label: 'Brightness levels', min: 1, max: 50, step: 1, value: 24 },
+  { id: 'levels', label: 'Brightness levels', min: 1, max: 50, step: 1, value: 20 },
   { id: 'diffusion', label: 'Diffusion', min: 0, max: 10, step: 1, value: 0 },
 ]
 const dotSliders = [
-  { id: 'dotSize', label: 'Dot size', unit: 'px', min: 0.1, max: 4, step: 0.1, value: 0.9 },
+  { id: 'dotSize', label: 'Dot size', unit: 'px', min: 0.1, max: 4, step: 0.1, value: 0.7 },
   { id: 'minDist', label: 'Base spacing', unit: 'px', min: 0, max: 16, step: 0.1, value: 1 },
-  { id: 'threshold', label: 'Darkness threshold', min: 0, max: 1, step: 0.01, value: 0.3 },
-  { id: 'maxDots', label: 'Max dots', min: 500, max: 50000, step: 500, value: 27000 },
+  { id: 'threshold', label: 'Darkness threshold', min: 0, max: 1, step: 0.01, value: 0.41 },
+  { id: 'maxDots', label: 'Max dots', min: 500, max: 50000, step: 500, value: 50000 },
 ]
 
 const steps = [
@@ -35,7 +35,8 @@ const steps = [
       <div class="view">
         <canvas id="stippledCanvas"></canvas>
         <canvas id="stepCanvas" hidden></canvas>
-        <p class="status" id="status"></p>
+        <p class="pill" id="status"></p>
+        <p class="pill hint">drop any image here</p>
       </div>
 
       <div class="steps" id="steps">
@@ -72,7 +73,7 @@ const steps = [
               <label class="slider">
                 <span>{label}</span>
                 <span class="value">
-                  <span id={`${id}Value`}>{range.value.toLocaleString('en-US')}</span>
+                  <span id={`${id}Value`}>{range.step === 0.1 ? range.value.toFixed(1) : range.value.toLocaleString('en-US')}</span>
                   {unit}
                 </span>
                 <input type="range" id={id} {...range} autocomplete="off" />
@@ -85,6 +86,7 @@ const steps = [
       <div class="group buttons">
         <button type="button" class="button primary" id="playBtn">Pause</button>
         <button type="button" class="button" id="restartBtn">restart</button>
+        <button type="button" class="button" id="saveBtn" aria-label="Save as PNG">png</button>
       </div>
     </aside>
   </div>
@@ -106,7 +108,8 @@ const steps = [
     maxDotsSlider = getInputElement('maxDots')
 
   const playBtn = getButtonElement('playBtn'),
-    restartBtn = getButtonElement('restartBtn')
+    restartBtn = getButtonElement('restartBtn'),
+    saveBtn = getButtonElement('saveBtn')
 
   const rootStyles = getComputedStyle(document.documentElement),
     colorBlack = rootStyles.getPropertyValue('--color-black').trim(),
@@ -211,17 +214,49 @@ const steps = [
     updateStatus()
   })
 
-  imageInput.addEventListener('change', (e) => {
-    const target = e.target as HTMLInputElement
-    const file = target.files?.[0]
-    if (!file) return
+  function openFile(file: File | undefined) {
+    if (!file?.type.startsWith('image/')) return
 
     const url = URL.createObjectURL(file)
     loadImage(url, () => {
       if (fileNameEl) fileNameEl.textContent = file.name
       URL.revokeObjectURL(url)
     })
+  }
+
+  imageInput.addEventListener('change', () => openFile(imageInput.files?.[0]))
+
+  // Files can be dropped anywhere on the page, so a near miss doesn't navigate away to the file
+  const setDropping = (dropping: boolean) => document.body.classList.toggle('dropping', dropping)
+
+  document.addEventListener('dragover', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return
+    e.preventDefault()
+    setDropping(true)
   })
+  document.addEventListener('dragleave', (e) => {
+    // No related target means the pointer left the window
+    if (!e.relatedTarget) setDropping(false)
+  })
+  document.addEventListener('drop', (e) => {
+    if (!e.dataTransfer?.types.includes('Files')) return
+    e.preventDefault()
+    setDropping(false)
+    openFile(e.dataTransfer.files[0])
+  })
+
+  function savePng() {
+    stippledCanvas.toBlob((blob) => {
+      if (!blob) return
+      const link = document.createElement('a')
+      const name = fileNameEl?.textContent?.replace(/\.[^.]+$/, '') ?? 'image'
+      link.download = `${name} stippled.png`
+      link.href = URL.createObjectURL(blob)
+      link.click()
+      // Give the download time to start before freeing the image
+      setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+    })
+  }
 
   /** Loads an image and starts stippling it from scratch */
   function loadImage(src: string, onLoad?: () => void) {
@@ -604,7 +639,7 @@ const steps = [
   function addDotAlgo() {
     const width = diffusedCanvas.width
     const height = diffusedCanvas.height
-    const baseMinDist = parseInt(minDistSlider.value)
+    const baseMinDist = parseFloat(minDistSlider.value)
     const lightnessThreshold = parseFloat(thresholdSlider.value)
 
     // Sample points weighted by lightness
@@ -766,6 +801,7 @@ const steps = [
 
   playBtn.addEventListener('click', () => (isRunning ? pause() : play()))
   restartBtn.addEventListener('click', restart)
+  saveBtn.addEventListener('click', savePng)
 
   loadImage(perseus.src)
 </script>
@@ -828,7 +864,7 @@ const steps = [
     background: var(--theme-bg);
   }
 
-  .status {
+  .pill {
     position: absolute;
     top: 0.75rem;
     left: 0.75rem;
@@ -839,6 +875,24 @@ const steps = [
     font-size: 0.7rem;
     font-variant-numeric: tabular-nums;
     color: var(--theme-text-subtle);
+
+    &.hint {
+      inset: auto 0.75rem 0.75rem auto;
+      color: var(--theme-text-dim);
+
+      /* Touch screens can't drag files in */
+      @media (hover: none) {
+        display: none;
+      }
+    }
+  }
+
+  :global(body.dropping) .view {
+    border-color: var(--theme-text);
+
+    & .hint {
+      color: var(--theme-text);
+    }
   }
 
   .steps {
