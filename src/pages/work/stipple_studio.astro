@@ -1,6 +1,28 @@
 ---
 import BreadcrumbLayout from '@/layouts/BreadcrumbLayout.astro'
 import ssImage from '@/assets/stipple_studio.png'
+
+// The starting values are tuned for the Perseus picture
+const imageSliders = [
+  { id: 'regionSize', label: 'Region size', unit: 'px', min: 1, max: 16, step: 1, value: 1 },
+  { id: 'levels', label: 'Brightness levels', min: 1, max: 50, step: 1, value: 24 },
+  { id: 'diffusion', label: 'Diffusion', min: 0, max: 10, step: 1, value: 0 },
+]
+const dotSliders = [
+  { id: 'dotSize', label: 'Dot size', unit: 'px', min: 0.1, max: 4, step: 0.1, value: 0.9 },
+  { id: 'minDist', label: 'Base spacing', unit: 'px', min: 0, max: 16, step: 0.1, value: 1 },
+  { id: 'threshold', label: 'Darkness threshold', min: 0, max: 1, step: 0.01, value: 0.3 },
+  { id: 'maxDots', label: 'Max dots', min: 500, max: 50000, step: 500, value: 27000 },
+]
+
+const steps = [
+  { canvas: 'originalCanvas', label: 'source', description: 'Original image' },
+  { canvas: 'brightnessCanvas', label: 'grayscale', description: 'Average brightness' },
+  { canvas: 'quantizedCanvas', label: 'levels', description: 'Brightness split into steps' },
+  { canvas: 'diffusedCanvas', label: 'diffused', description: 'Smoothed between regions' },
+  { canvas: 'thresholdCanvas', label: 'mask', description: 'White areas get dots, black areas don\'t' },
+  { canvas: 'resultThumb', label: 'result', description: '' },
+]
 ---
 
 <BreadcrumbLayout
@@ -8,135 +30,71 @@ import ssImage from '@/assets/stipple_studio.png'
   description="Interactive stippling tool with real-time visualization of the image processing pipeline"
   favicon={ssImage}
 >
-  <div class="main-layout">
-    <aside class="sidebar">
-      <div class="controls">
-        <h2>Image Processing</h2>
-
-        <div class="control-group">
-          <input type="file" id="imageInput" accept="image/*" />
-        </div>
-
-        <div class="control-group">
-          <label>
-            Region Size: <span class="slider-value" id="regionSizeValue">1</span> px
-          </label>
-          <input type="range" id="regionSize" min="1" max="16" value="1" step="1" />
-        </div>
-
-        <div class="control-group">
-          <label>
-            Brightness Levels: <span class="slider-value" id="levelsValue">10</span>
-          </label>
-          <input type="range" id="levels" min="1" max="50" value="10" step="1" />
-        </div>
-
-        <div class="control-group">
-          <label>
-            Diffusion Amount: <span class="slider-value" id="diffusionValue">0</span>
-          </label>
-          <input type="range" id="diffusion" min="0" max="10" value="0" step="1" />
-        </div>
-      </div>
-
-      <div class="controls">
-        <h2>Stippling Settings</h2>
-
-        <div class="control-group">
-          <label>
-            Dot Size: <span class="slider-value" id="dotSizeValue">0.8</span> px
-          </label>
-          <input type="range" id="dotSize" min="0.1" max="4" value="0.8" step="0.1" />
-        </div>
-
-        <div class="control-group">
-          <label>
-            Base Spacing: <span class="slider-value" id="minDistValue">2</span> px
-          </label>
-          <input type="range" id="minDist" min="0" max="16" value="2" step="0.1" />
-        </div>
-
-        <div class="control-group">
-          <label>
-            Darkness Threshold: <span class="slider-value" id="thresholdValue">0.01</span>
-          </label>
-          <input type="range" id="threshold" min="0" max="1" value="0.01" step="0.01" />
-        </div>
-
-        <div class="control-group">
-          <label>
-            Max Dots: <span class="slider-value" id="maxDotsValue">30000</span>
-          </label>
-          <input type="range" id="maxDots" min="500" max="50000" value="30000" step="500" />
-        </div>
-      </div>
-      <div class="controls">
-        <div class="control-group btns">
-          <button id="stipplingBtn" disabled>Start Stippling</button>
-          <button id="stopBtn" disabled>Stop</button>
-          <button id="resetBtn" disabled>Reset Dots</button>
-        </div>
-
-        <div class="control-group dots">
-          <strong>Current dots: <span id="dotCount">0</span></strong>
-        </div>
-      </div>
-    </aside>
-
-    <div class="canvas-grid">
-      <div class="canvas-container">
-        <canvas id="originalCanvas"></canvas>
-        <div class="info-box">
-          <strong>Original source image</strong>
-          <span class="description">Upload an image to begin</span>
-        </div>
-      </div>
-
-      <div class="canvas-container">
-        <canvas id="brightnessCanvas"></canvas>
-        <div class="info-box">
-          <strong>Grayscale conversion</strong>
-          <span class="description">Shows average brightness values</span>
-        </div>
-      </div>
-
-      <div class="canvas-container">
-        <canvas id="quantizedCanvas"></canvas>
-        <div class="info-box">
-          <strong>Discrete brightness levels</strong>
-          <span class="description">Image divided into <span id="currentLevels">10</span> brightness regions</span>
-        </div>
-      </div>
-
-      <div class="canvas-container">
-        <canvas id="diffusedCanvas"></canvas>
-        <div class="info-box">
-          <strong>Smoothed transitions</strong>
-          <span class="description">Gradual changes between regions</span>
-        </div>
-      </div>
-
-      <div class="canvas-container">
-        <canvas id="thresholdCanvas"></canvas>
-        <div class="info-box">
-          <strong>Darkness threshold mask</strong>
-          <span class="description">White areas receive dots, black areas do not</span>
-        </div>
-      </div>
-
-      <div class="canvas-container">
+  <div class="workspace">
+    <div class="stage">
+      <div class="view">
         <canvas id="stippledCanvas"></canvas>
-        <div class="info-box">
-          <strong>Dot placement visualization</strong>
-        </div>
+        <canvas id="stepCanvas" hidden></canvas>
+        <p class="status" id="status"></p>
+      </div>
+
+      <div class="steps" id="steps">
+        {
+          steps.map((step, i) => (
+            <button type="button" class="step" aria-pressed={String(step.canvas === 'resultThumb')} data-description={step.description}>
+              <canvas id={step.canvas} />
+              <span>
+                {i + 1} · {step.label}
+              </span>
+            </button>
+          ))
+        }
       </div>
     </div>
+
+    <aside class="panel">
+      <div class="group source">
+        <span class="file-name" id="fileName">Canova's Perseus</span>
+        <label class="button">
+          upload
+          <input type="file" id="imageInput" accept="image/*" autocomplete="off" />
+        </label>
+      </div>
+
+      {
+        [
+          { title: 'Image', sliders: imageSliders },
+          { title: 'Dots', sliders: dotSliders },
+        ].map(({ title, sliders }) => (
+          <div class="group">
+            <h2>{title}</h2>
+            {sliders.map(({ id, label, unit, ...range }) => (
+              <label class="slider">
+                <span>{label}</span>
+                <span class="value">
+                  <span id={`${id}Value`}>{range.value.toLocaleString('en-US')}</span>
+                  {unit}
+                </span>
+                <input type="range" id={id} {...range} autocomplete="off" />
+              </label>
+            ))}
+          </div>
+        ))
+      }
+
+      <div class="group buttons">
+        <button type="button" class="button primary" id="playBtn">Pause</button>
+        <button type="button" class="button" id="restartBtn">restart</button>
+      </div>
+    </aside>
   </div>
 </BreadcrumbLayout>
 
 <script>
   import { getInputElement, getButtonElement, getCanvasElement } from '../../lib/dom.ts'
   import { getPerceivedLuminance } from '../../lib/color.ts'
+  // Canova's Perseus, The Met, CC0: https://www.metmuseum.org/art/collection/search/204758
+  import perseus from '../../assets/perseus.jpg'
 
   const imageInput = getInputElement('imageInput'),
     regionSizeSlider = getInputElement('regionSize'),
@@ -147,53 +105,35 @@ import ssImage from '@/assets/stipple_studio.png'
     thresholdSlider = getInputElement('threshold'),
     maxDotsSlider = getInputElement('maxDots')
 
-  const stipplingBtn = getButtonElement('stipplingBtn'),
-    stopBtn = getButtonElement('stopBtn'),
-    resetBtn = getButtonElement('resetBtn')
+  const playBtn = getButtonElement('playBtn'),
+    restartBtn = getButtonElement('restartBtn')
 
   const rootStyles = getComputedStyle(document.documentElement),
     colorBlack = rootStyles.getPropertyValue('--color-black').trim(),
-    colorWhite = rootStyles.getPropertyValue('--color-white').trim(),
-    colorGrayDark = rootStyles.getPropertyValue('--color-gray-dark').trim(),
-    colorGrayDarker = rootStyles.getPropertyValue('--color-gray-darker').trim()
+    colorWhite = rootStyles.getPropertyValue('--color-white').trim()
 
   const originalCanvas = getCanvasElement('originalCanvas'),
     brightnessCanvas = getCanvasElement('brightnessCanvas'),
     quantizedCanvas = getCanvasElement('quantizedCanvas'),
     diffusedCanvas = getCanvasElement('diffusedCanvas'),
     thresholdCanvas = getCanvasElement('thresholdCanvas'),
-    stippledCanvas = getCanvasElement('stippledCanvas')
+    stippledCanvas = getCanvasElement('stippledCanvas'),
+    stepCanvas = getCanvasElement('stepCanvas'),
+    resultThumb = getCanvasElement('resultThumb')
 
-  function initializeCanvas(canvas: HTMLCanvasElement) {
-    const checkSize = 16 // Size of each checker square
-    const canvasSize = 480 // Initial size for checkerboard background, will be updated on image load
+  const statusEl = document.getElementById('status'),
+    fileNameEl = document.getElementById('fileName'),
+    stepButtons = [...document.querySelectorAll<HTMLButtonElement>('#steps button')]
 
-    canvas.width = canvasSize
-    canvas.height = canvasSize
-
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-
-    // Draw checkerboard background
-    for (let y = 0; y < canvasSize; y += checkSize) {
-      for (let x = 0; x < canvasSize; x += checkSize) {
-        const isEven = (Math.floor(x / checkSize) + Math.floor(y / checkSize)) % 2 === 0
-        ctx.fillStyle = isEven ? colorGrayDark : colorGrayDarker
-        ctx.fillRect(x, y, checkSize, checkSize)
-      }
-    }
-  }
-
-  initializeCanvas(originalCanvas)
-  initializeCanvas(brightnessCanvas)
-  initializeCanvas(quantizedCanvas)
-  initializeCanvas(diffusedCanvas)
-  initializeCanvas(thresholdCanvas)
-  initializeCanvas(stippledCanvas)
+  /** The result is drawn larger than the working image, so dots stay round when it fills the page */
+  const RESULT_SCALE = 3
 
   let currentImage: HTMLImageElement | null = null
+  /** The step shown large, or null for the result */
+  let shownStep: HTMLButtonElement | null = null
   let regionMapData: ImageData | null = null
   let dots: { x: number; y: number }[] = []
+  let drawnDots = 0
   let isRunning = false
   let animationFrame: number | null = null
   let spatialGrid: { x: number; y: number }[][][] | null = null
@@ -216,6 +156,7 @@ import ssImage from '@/assets/stipple_studio.png'
 
     // Step 4: Create threshold preview
     createThresholdPreview()
+    showStep()
   }
 
   // Update slider values
@@ -228,16 +169,10 @@ import ssImage from '@/assets/stipple_studio.png'
 
   levelsSlider.addEventListener('input', (e) => {
     const target = e.target as HTMLInputElement
-    const el1 = document.getElementById('levelsValue')
-    const el2 = document.getElementById('currentLevels')
-    if (el1) el1.textContent = target.value
-    if (el2) el2.textContent = target.value
+    const el = document.getElementById('levelsValue')
+    if (el) el.textContent = target.value
     processImage()
   })
-
-  // Sync the caption with the slider's initial (possibly browser-restored) value.
-  const currentLevelsEl = document.getElementById('currentLevels')
-  if (currentLevelsEl) currentLevelsEl.textContent = levelsSlider.value
 
   diffusionSlider.addEventListener('input', (e) => {
     const target = e.target as HTMLInputElement
@@ -250,10 +185,7 @@ import ssImage from '@/assets/stipple_studio.png'
     const target = e.target as HTMLInputElement
     const el = document.getElementById('dotSizeValue')
     if (el) el.textContent = parseFloat(target.value).toFixed(1)
-    // Redraw dots if they exist
-    if (dots.length > 0) {
-      drawDots()
-    }
+    redrawDots()
   })
 
   minDistSlider.addEventListener('input', (e) => {
@@ -268,13 +200,15 @@ import ssImage from '@/assets/stipple_studio.png'
     const el = document.getElementById('thresholdValue')
     if (el) el.textContent = target.value
     createThresholdPreview()
+    showStep()
   })
 
   maxDotsSlider.addEventListener('input', (e) => {
     const target = e.target as HTMLInputElement
     const el = document.getElementById('maxDotsValue')
-    if (el) el.textContent = target.value
+    if (el) el.textContent = Number(target.value).toLocaleString('en-US')
     // No auto-update for stippling parameters
+    updateStatus()
   })
 
   imageInput.addEventListener('change', (e) => {
@@ -282,25 +216,57 @@ import ssImage from '@/assets/stipple_studio.png'
     const file = target.files?.[0]
     if (!file) return
 
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const img = new Image()
-      img.onload = () => {
-        currentImage = img
-
-        drawOriginalImage()
-        processImage()
-
-        stipplingBtn.disabled = false
-        resetBtn.disabled = false
-      }
-      const result = event.target?.result
-      if (typeof result === 'string') {
-        img.src = result
-      }
-    }
-    reader.readAsDataURL(file)
+    const url = URL.createObjectURL(file)
+    loadImage(url, () => {
+      if (fileNameEl) fileNameEl.textContent = file.name
+      URL.revokeObjectURL(url)
+    })
   })
+
+  /** Loads an image and starts stippling it from scratch */
+  function loadImage(src: string, onLoad?: () => void) {
+    const img = new Image()
+    img.onload = () => {
+      currentImage = img
+      drawOriginalImage()
+      processImage()
+      restart()
+      onLoad?.()
+    }
+    img.src = src
+  }
+
+  function updateStatus() {
+    playBtn.disabled = dots.length >= Number(maxDotsSlider.value)
+    if (!statusEl) return
+    if (shownStep) {
+      statusEl.textContent = shownStep.dataset.description ?? ''
+      return
+    }
+    const count = dots.length.toLocaleString('en-US')
+    const max = Number(maxDotsSlider.value).toLocaleString('en-US')
+    statusEl.textContent = isRunning ? `stippling · ${count} / ${max} dots` : `${count} dots`
+  }
+
+  /** Shows the picked step large, or the result when none is picked */
+  function showStep() {
+    stepCanvas.hidden = !shownStep
+    const source = shownStep?.querySelector('canvas')
+    if (source) {
+      stepCanvas.width = source.width
+      stepCanvas.height = source.height
+      stepCanvas.getContext('2d')?.drawImage(source, 0, 0)
+    }
+    updateStatus()
+  }
+
+  for (const button of stepButtons) {
+    button.addEventListener('click', () => {
+      shownStep = button.contains(resultThumb) ? null : button
+      for (const other of stepButtons) other.setAttribute('aria-pressed', String(other === button))
+      showStep()
+    })
+  }
 
   function drawOriginalImage() {
     if (!currentImage) return
@@ -561,16 +527,6 @@ import ssImage from '@/assets/stipple_studio.png'
     }
   }
 
-  function clearGrid() {
-    if (spatialGrid) {
-      for (let row of spatialGrid) {
-        for (let cell of row) {
-          cell.length = 0
-        }
-      }
-    }
-  }
-
   // Fast distance check using spatial grid - returns squared distance to nearest dot
   function getNearestDotDistSq(x: number, y: number): number {
     if (!spatialGrid || dots.length === 0) return Infinity
@@ -616,30 +572,38 @@ import ssImage from '@/assets/stipple_studio.png'
     return regionMapData.data[idx]
   }
 
+  /** Draws the dots added since the last call */
   function drawDots() {
     const ctx = stippledCanvas.getContext('2d')
     if (!ctx) return
-    // Fill with dark background
+    const radius = parseFloat(dotSizeSlider.value) * RESULT_SCALE
+
+    ctx.fillStyle = colorWhite
+    ctx.beginPath()
+    for (; drawnDots < dots.length; drawnDots++) {
+      const x = dots[drawnDots].x * RESULT_SCALE
+      const y = dots[drawnDots].y * RESULT_SCALE
+      ctx.moveTo(x + radius, y)
+      ctx.arc(x, y, radius, 0, Math.PI * 2)
+    }
+    ctx.fill()
+
+    resultThumb.getContext('2d')?.drawImage(stippledCanvas, 0, 0, resultThumb.width, resultThumb.height)
+    updateStatus()
+  }
+
+  function redrawDots() {
+    const ctx = stippledCanvas.getContext('2d')
+    if (!ctx) return
     ctx.fillStyle = colorBlack
     ctx.fillRect(0, 0, stippledCanvas.width, stippledCanvas.height)
-
-    // Draw light dots on top
-    ctx.fillStyle = colorWhite
-    const dotSize = parseFloat(dotSizeSlider.value)
-
-    dots.forEach((dot) => {
-      ctx.beginPath()
-      ctx.arc(dot.x, dot.y, dotSize, 0, Math.PI * 2)
-      ctx.fill()
-    })
-
-    const dotCountEl = document.getElementById('dotCount')
-    if (dotCountEl) dotCountEl.textContent = String(dots.length)
+    drawnDots = 0
+    drawDots()
   }
 
   function addDotAlgo() {
-    const width = stippledCanvas.width
-    const height = stippledCanvas.height
+    const width = diffusedCanvas.width
+    const height = diffusedCanvas.height
     const baseMinDist = parseInt(minDistSlider.value)
     const lightnessThreshold = parseFloat(thresholdSlider.value)
 
@@ -743,15 +707,9 @@ import ssImage from '@/assets/stipple_studio.png'
 
   // Animation loop (Optimization 4: Improved batch processing)
   function animate() {
-    if (!isRunning) {
-      console.log('[ANIMATE] isRunning is false, stopping')
-      return
-    }
-
     const maxDots = parseInt(maxDotsSlider.value)
     if (dots.length >= maxDots) {
-      console.log('[ANIMATE] Max dots reached:', dots.length, '>=', maxDots)
-      stopStippling()
+      pause()
       return
     }
 
@@ -764,283 +722,297 @@ import ssImage from '@/assets/stipple_studio.png'
     let attemptCount = 0
     const maxAttempts = batchSize * 3 // Allow some failures before giving up
 
-    console.log('[ANIMATE] Batch starting. Dots:', dots.length, 'FillRatio:', fillRatio.toFixed(2), 'BatchSize:', batchSize)
-
     while (successCount < batchSize && attemptCount < maxAttempts && dots.length < maxDots) {
-      const success = addDotAlgo()
-
-      if (success) successCount++
+      if (addDotAlgo()) successCount++
       attemptCount++
 
       // Emergency brake - if batch takes > 100ms, something's wrong
-      if (performance.now() - startTime > 100) {
-        console.error('[ANIMATE] Batch timeout! Took more than 100ms. SuccessCount:', successCount, 'AttemptCount:', attemptCount)
-        break
-      }
+      if (performance.now() - startTime > 100) break
     }
-
-    const elapsed = performance.now() - startTime
-    console.log('[ANIMATE] Batch complete. Success:', successCount, 'Attempts:', attemptCount, 'Time:', elapsed.toFixed(2), 'ms')
 
     drawDots()
     animationFrame = requestAnimationFrame(animate)
   }
 
-  function startStippling() {
-    console.log('[START] Starting stippling...')
-    if (!regionMapData) {
-      console.error('[START] No regionMapData!')
-      return
-    }
-
-    stippledCanvas.width = diffusedCanvas.width
-    stippledCanvas.height = diffusedCanvas.height
-    console.log('[START] Canvas size:', stippledCanvas.width, 'x', stippledCanvas.height)
-
-    // Initialize spatial grid with canvas dimensions
-    const baseMinDist = parseFloat(minDistSlider.value)
-    console.log('[START] Base min distance:', baseMinDist)
-    initializeSpatialGrid(stippledCanvas.width, stippledCanvas.height, baseMinDist)
-    console.log('[START] Grid initialized. Cell size:', gridCellSize, 'Grid dimensions:', spatialGrid?.length, 'x', spatialGrid?.[0]?.length)
-
+  function play() {
+    if (!regionMapData || isRunning) return
     isRunning = true
-    stipplingBtn.disabled = true
-    stopBtn.disabled = false
-    console.log('[START] Calling animate()...')
+    playBtn.textContent = 'Pause'
     animate()
   }
 
-  function stopStippling() {
+  function pause() {
     isRunning = false
-    stipplingBtn.disabled = false
-    stopBtn.disabled = true
+    playBtn.textContent = 'Resume'
     if (animationFrame) {
       cancelAnimationFrame(animationFrame)
       animationFrame = null
     }
+    updateStatus()
   }
 
-  function resetDots() {
-    stopStippling()
+  /** Clears the dots and starts again with the current settings */
+  function restart() {
+    pause()
     dots = []
-    clearGrid() // Clear the spatial grid
-    const ctx = stippledCanvas.getContext('2d')
-    if (!ctx) return
-    // Reset to dark background
-    ctx.fillStyle = colorBlack
-    ctx.fillRect(0, 0, stippledCanvas.width, stippledCanvas.height)
-    const dotCountEl = document.getElementById('dotCount')
-    if (dotCountEl) dotCountEl.textContent = '0'
+    stippledCanvas.width = diffusedCanvas.width * RESULT_SCALE
+    stippledCanvas.height = diffusedCanvas.height * RESULT_SCALE
+    resultThumb.width = diffusedCanvas.width
+    resultThumb.height = diffusedCanvas.height
+    initializeSpatialGrid(diffusedCanvas.width, diffusedCanvas.height, parseFloat(minDistSlider.value))
+    redrawDots()
+    play()
   }
 
-  stipplingBtn.addEventListener('click', startStippling)
-  stopBtn.addEventListener('click', stopStippling)
-  resetBtn.addEventListener('click', resetDots)
+  playBtn.addEventListener('click', () => (isRunning ? pause() : play()))
+  restartBtn.addEventListener('click', restart)
+
+  loadImage(perseus.src)
 </script>
 
 <style>
-  header {
-    text-align: center;
-    margin-bottom: 2rem;
-  }
-
-  h1 {
-    font-weight: 600;
-    margin-bottom: 0.5rem;
-  }
-
-  .subtitle {
-    color: var(--theme-text-subtle);
-    font-size: 0.875rem;
-  }
-
-  .main-layout {
-    margin: 0.5rem;
-    margin-right: 1rem;
+  .workspace {
     display: flex;
-    gap: 1rem;
     flex-direction: column;
+    gap: 1.5rem;
+    padding: 1rem;
 
     @media (min-width: 1024px) {
       flex-direction: row;
       align-items: flex-start;
+      padding: 1.25rem;
     }
   }
 
-  .sidebar {
-    display: flex;
-    flex-direction: column;
+  .stage {
+    --gap: 1.25rem;
+    --thumb: 5.5rem;
+    --label: 1.5rem;
 
-    @media (min-width: 1024px) {
-      flex: 0 0 auto;
-      top: 1rem;
-      margin: 0 1rem;
-    }
-  }
-
-  .controls {
-    &:not(:last-child) {
-      padding-bottom: 1rem;
-    }
-
-    & + .controls {
-      border-top: 1px solid var(--theme-border);
-      padding-top: 1rem;
-    }
-
-    & h2 {
-      margin-bottom: 0.5rem;
-      font-size: 1.25rem;
-      font-weight: 600;
-    }
-  }
-
-  .control-group {
-    flex-shrink: 0;
-
-    &:not(:last-child) {
-      margin-bottom: 0.25rem;
-    }
-
-    &.btns {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 0.5rem;
-      margin-top: 0.5rem;
-    }
-
-    &.dots {
-      margin-top: 1rem;
-
-      #dotCount {
-        font-size: 1.2rem;
-        font-family: var(--font-mono);
-        color: var(--theme-accent);
-        margin-left: 0.5rem;
-      }
-    }
-
-    & label {
-      display: block;
-    }
-  }
-
-  input[type='file'] {
-    width: 100%;
-    padding: 0.5rem;
-    border: 2px dashed var(--theme-border);
-    border-radius: 4px;
-    font-size: 0.75rem;
-    cursor: pointer;
-    color: var(--theme-text);
-  }
-
-  input[type='range'] {
-    accent-color: var(--theme-text-dim);
-    width: 100%;
-  }
-
-  .control-group select {
-    width: 100%;
-    padding: 0.625rem;
-    border: 1px solid var(--theme-border);
-    border-radius: 6px;
-    background: var(--theme-bg);
-    color: var(--theme-text);
-    font-size: 0.875rem;
-    cursor: pointer;
-  }
-
-  .slider-value {
-    display: inline-block;
-    color: var(--theme-accent);
-    font-family: var(--font-mono);
-    font-size: 1.2rem;
-    margin-left: 0.5rem;
-  }
-
-  button {
-    background: var(--theme-accent);
-    color: var(--color-white);
-    border: none;
-    padding: 0.25rem 0.75rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
-
-    &:hover {
-      background: var(--theme-accent-light);
-    }
-
-    &:active {
-      background: var(--theme-accent-dark);
-    }
-
-    &:disabled {
-      background: var(--color-gray);
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-  }
-
-  .canvas-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 1rem;
     flex: 1;
-
-    @media (min-width: 480px) {
-      grid-template-columns: repeat(1, 1fr);
-    }
-
-    @media (min-width: 640px) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    @media (min-width: 768px) {
-      grid-template-columns: repeat(2, 1fr);
-    }
-
-    @media (min-width: 1440px) {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    @media (min-width: 2000px) {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  .canvas-container {
+    min-width: 0;
     display: flex;
     flex-direction: column;
-    min-width: 0; /* Allow flex items to shrink below content size */
+    align-items: center;
+    gap: var(--gap);
+  }
+
+  .view {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+
+    /* As big as fits with the steps still on screen */
+    @media (min-width: 1024px) {
+      width: min(100%, max(20rem, 100dvh - var(--breadcrumb-header-height) - 2.5rem - var(--gap) - var(--thumb) - var(--label)));
+    }
   }
 
   canvas {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 1 / 1;
     display: block;
+    width: 100%;
+    aspect-ratio: 1;
     object-fit: contain;
-    border-radius: 0.25rem;
+
+    &[hidden] {
+      display: none;
+    }
   }
 
-  .info-box {
+  #stepCanvas {
+    position: absolute;
+    inset: 0;
     background: var(--theme-bg);
-    color: var(--theme-text-dim);
-    line-height: 1.2;
-    margin-top: 0.5rem;
+  }
 
-    .description {
-      font-size: 0.85rem;
+  .status {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 1rem;
+    background: hsl(from var(--color-blacker) h s l / 0.8);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--theme-text-subtle);
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+    width: 100%;
+
+    @media (min-width: 640px) {
+      grid-template-columns: repeat(6, minmax(0, var(--thumb)));
+      justify-content: center;
+      gap: clamp(0.5rem, 1.5vw, 1.25rem);
+    }
+  }
+
+  .step {
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    white-space: nowrap;
+    color: var(--theme-text-dim);
+
+    & canvas {
+      border: 1px solid var(--theme-border);
+      border-radius: 0.375rem;
+      margin-bottom: 0.4rem;
     }
 
-    strong {
-      display: block;
+    &:hover,
+    &[aria-pressed='true'] {
       color: var(--theme-text);
+    }
+
+    &[aria-pressed='true'] canvas {
+      border-color: var(--theme-text);
+    }
+  }
+
+  .panel {
+    border: 1px solid var(--theme-border);
+    border-radius: 0.5rem;
+
+    @media (min-width: 1024px) {
+      flex: 0 0 18rem;
+    }
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+
+    & + .group {
+      border-top: 1px solid var(--theme-border);
+    }
+
+    & h2 {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: normal;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--theme-text-dim);
+    }
+
+    &.source,
+    &.buttons {
+      flex-direction: row;
+      align-items: center;
+    }
+  }
+
+  .file-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+  }
+
+  .slider {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    font-size: 0.85rem;
+
+    & .value {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--theme-text-subtle);
+    }
+
+    & input {
+      grid-column: 1 / -1;
+      width: 100%;
+      margin: 0.25rem 0 0;
+      accent-color: var(--theme-text);
+
+      /* Firefox gives a light accent a light track, which hides where the slider is set */
+      @supports selector(::-moz-range-track) {
+        appearance: none;
+        height: 1rem;
+        background: none;
+
+        &::-moz-range-track,
+        &::-moz-range-progress {
+          height: 0.35rem;
+          border-radius: 1rem;
+        }
+
+        &::-moz-range-track {
+          background: var(--color-gray-dark);
+        }
+
+        &::-moz-range-progress,
+        &::-moz-range-thumb {
+          background: var(--theme-text);
+        }
+
+        &::-moz-range-thumb {
+          width: 0.8rem;
+          height: 0.8rem;
+          border: none;
+        }
+      }
+    }
+  }
+
+  .button {
+    padding: 0.35rem 0.75rem;
+    border: 1px solid var(--theme-border);
+    border-radius: 0.375rem;
+    background: none;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--theme-text-subtle);
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--theme-text-dim);
+      color: var(--theme-text);
+    }
+
+    &:focus-visible,
+    &:has(:focus-visible) {
+      outline: 2px solid var(--theme-text);
+      outline-offset: 2px;
+    }
+
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    &.primary {
+      flex: 1;
+      background: var(--theme-text);
+      border-color: var(--theme-text);
+      color: var(--theme-bg);
+      font-family: inherit;
+      font-weight: 700;
+    }
+
+    /* Hidden but still reachable by keyboard; the label is the visible button */
+    & input[type='file'] {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
     }
   }
 </style>

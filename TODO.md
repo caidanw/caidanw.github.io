@@ -8,8 +8,6 @@ Left over from the redesign. Mockups are in Paper: [caidan.dev — Design Review
 
 ## Known gaps
 
-- [ ] **Stipple Studio opens empty.** Start it already stippling Canova's Perseus (The Met, CC0), with the result large and the pipeline steps as a strip. Mockup: Paper page 03. Image and settings: `~/Projects/caidan-dev-design-assets/`.
-- [ ] **Stipple Studio caption** still says "Upload an image to begin" after an upload.
 - [ ] **Orbit Simulation opens on one small planet.** Open on a busier preset with long trails, closer to its thumbnail.
 - [ ] **Posts end with nowhere to go.** Add the next post and a "Reply on Bluesky" link. Mockup: Paper page 04.
 - [ ] **Experiment controls on phones** hide behind a small "+" that's easy to miss.
