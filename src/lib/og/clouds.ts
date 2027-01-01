@@ -119,15 +119,15 @@ export interface CloudImageOptions {
   state: AsciiCloudsState
   /** Seconds into the animation */
   time?: number
-  /** #121212-style gray, 0 to 255 */
-  background: number
+  /** RGB, 0 to 255 */
+  background: [number, number, number]
   /** Changes a cell's brightness, given its center in pixels from the top left */
   adjust?: (brightness: number, x: number, y: number) => number
 }
 
 /** Draws one frame as raw RGB pixels */
 export function drawClouds({ width, height, state, time = 20, background, adjust }: CloudImageOptions): Buffer {
-  const pixels = Buffer.alloc(width * height * 3, background)
+  const pixels = Buffer.alloc(width * height * 3, Buffer.from(background))
   const size = state.cellSize
   const columns = Math.ceil(width / size)
   const rows = Math.ceil(height / size)
@@ -138,14 +138,15 @@ export function drawClouds({ width, height, state, time = 20, background, adjust
       const centerY = (row + 0.5) * size
       const cloud = brightnessAt(state, time, width / height, centerX / width, 1 - centerY / height)
       const brightness = adjust ? adjust(cloud, centerX, centerY) : cloud
-      const color = p3ToSrgb(hslToRgb(state.hue, state.saturation, 0.5 + brightness * 0.3).map((c) => c * brightness + (background / 255) * (1 - brightness)))
+      const ink = p3ToSrgb(hslToRgb(state.hue, state.saturation, 0.5 + brightness * 0.3))
+      const color = ink.map((c, k) => c * 255 * brightness + background[k] * (1 - brightness))
 
       for (let y = 0; y < size && row * size + y < height; y++) {
         for (let x = 0; x < size && column * size + x < width; x++) {
           const coverage = glyph(state, brightness, (x + 0.5) / size, (y + 0.5) / size)
           if (coverage === 0) continue
           const i = ((row * size + y) * width + column * size + x) * 3
-          for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(background * (1 - coverage) + color[c] * 255 * coverage)
+          for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(background[c] * (1 - coverage) + color[c] * coverage)
         }
       }
     }

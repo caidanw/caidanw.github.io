@@ -12,7 +12,7 @@ export const OG_HEIGHT = 630
 const size = { width: OG_WIDTH, height: OG_HEIGHT }
 
 /** --theme-bg, #121212 */
-const BACKGROUND = 18
+const BACKGROUND: [number, number, number] = [18, 18, 18]
 
 // Satori can't read the variable woff2 files the site uses, so it gets plain woff copies
 const nunito = (weight: number) => readFile(resolve(`node_modules/@fontsource/nunito/files/nunito-latin-${weight}-normal.woff`))
@@ -31,34 +31,39 @@ const textLayer = async (root: Node) => Buffer.from(await satori(root as unknown
 
 const raw = { raw: { ...size, channels: 3 as const } }
 
-/** The default image: the name spelled out in glyphs, glowing inside the clouds */
+/** Fill behind the glyphs in the name. Lighter is more solid; darker shows the glyphs more. */
+const LETTER_FILL: [number, number, number] = [18, 92, 42]
+
+/** The default image: the name filled with glyphs, glowing inside the clouds */
 export async function renderNameImage(): Promise<Buffer> {
   const line = { fontSize: 258, fontWeight: 900, lineHeight: 0.9, letterSpacing: -4, color: '#fff' }
   const name = div(
     { width: '100%', height: '100%', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontFamily: 'Nunito' },
     SITE_TITLE.split(' ').map((word) => div(line, word)),
   )
-  const mask = await sharp(await textLayer(name))
+  const shape = sharp(await textLayer(name))
     .ensureAlpha()
     .extractChannel('alpha')
-    .raw()
-    .toBuffer()
+  const letters = await shape.clone().raw().toBuffer()
+  const nearLetters = await shape.clone().blur(14).raw().toBuffer()
   const state = { ...showcase, cellSize: 8 }
-
-  const coverage = (x: number, y: number) => {
-    const half = state.cellSize / 2
-    let sum = 0
-    for (let j = -half; j < half; j++) for (let i = -half; i < half; i++) sum += mask[Math.min(y + j, OG_HEIGHT - 1) * OG_WIDTH + x + i] ?? 0
-    return sum / (state.cellSize ** 2 * 255)
-  }
 
   const pixels = drawClouds({
     ...size,
     state,
     background: BACKGROUND,
-    // Letters are all rings and crosses; the clouds behind them stay below rings
-    adjust: (cloud, x, y) => (coverage(x, y) > 0.5 ? 0.84 + cloud * 0.3 : cloud * 0.62),
+    // Dimmer than on the site, and more so around the letters so their edges stand out
+    adjust: (cloud, x, y) => cloud * 0.62 * (1 - (0.5 * nearLetters[Math.floor(y) * OG_WIDTH + Math.floor(x)]) / 255),
   })
+  // All rings and crosses; the clouds still show through as the mix between them
+  const filled = drawClouds({ ...size, state, background: LETTER_FILL, adjust: (cloud) => Math.min(1, 0.8 + cloud * 0.24) })
+
+  // Cut the filled layer to the real letter shapes, so curves are smooth instead of stepping
+  // along the glyph grid
+  for (const [i, alpha] of letters.entries()) {
+    if (alpha === 0) continue
+    for (let c = i * 3; c < i * 3 + 3; c++) pixels[c] += Math.round(((filled[c] - pixels[c]) * alpha) / 255)
+  }
   return sharp(pixels, raw).png({ compressionLevel: 9 }).toBuffer()
 }
 
