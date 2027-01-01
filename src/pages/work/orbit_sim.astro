@@ -17,7 +17,8 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
         <div class="control-group">
           <label>
             Preset
-            <select id="preset">
+            <select id="preset" autocomplete="off">
+              <option value="planets">Planetary System</option>
               <option value="default">Simple Orbit</option>
               <option value="binary">Binary System</option>
               <option value="moon">Planet with Moon</option>
@@ -29,29 +30,29 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
 
         <div class="control-group">
           <label>
-            Speed <span id="speedValue">1x</span>
-            <input type="range" id="speed" min="0" max="5" step="1" value="1" />
+            Speed <span id="speedValue">2x</span>
+            <input type="range" id="speed" min="0" max="5" step="1" value="2" autocomplete="off" />
           </label>
         </div>
 
         <div class="control-group">
           <label>
-            Trail Length <span id="trailLengthValue">100</span>
-            <input type="range" id="trailLength" min="0" max="1000" step="10" value="100" />
+            Trail Length <span id="trailLengthValue">1000</span>
+            <input type="range" id="trailLength" min="0" max="1000" step="10" value="1000" autocomplete="off" />
           </label>
         </div>
 
         <div class="control-group">
           <label>
             Time Step <span id="dtValue">0.01</span>
-            <input type="range" id="dt" min="0.01" max="0.2" step="0.01" value="0.01" />
+            <input type="range" id="dt" min="0.01" max="0.2" step="0.01" value="0.01" autocomplete="off" />
           </label>
         </div>
 
         <div class="control-group">
           <label>
             New Body Mass <span id="defaultMassValue">1.0</span>
-            <input type="range" id="defaultMass" min="0.1" max="10" step="0.1" value="1" />
+            <input type="range" id="defaultMass" min="0.1" max="10" step="0.1" value="1" autocomplete="off" />
           </label>
         </div>
 
@@ -97,7 +98,8 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
     border: 1px solid var(--theme-border);
     border-radius: 0.5rem;
     padding: 1rem;
-    min-width: fit-content;
+    /* Set, because Firefox sizes the sliders wider and the panel would cover the orbits */
+    width: 19.25rem;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
     z-index: 1000;
   }
@@ -256,6 +258,7 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
       top: 0rem;
       right: 0rem;
       left: 0rem;
+      width: auto;
       border-top-right-radius: 0;
       border-top-left-radius: 0;
       border-top: none;
@@ -279,9 +282,12 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
   const collapseBtn = document.getElementById('collapseBtn') as HTMLButtonElement
 
   // Match the canvas buffer to its CSS size so pointer coordinates map 1:1 onto drawn bodies
+  let scale = 150 // pixels per unit
   function resizeCanvas() {
     canvas.width = canvas.clientWidth
     canvas.height = canvas.clientHeight
+    // Zoom out on small screens so the opening preset fits
+    scale = Math.min(150, Math.min(canvas.width, canvas.height) / 5.8)
   }
 
   resizeCanvas()
@@ -319,7 +325,6 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
   // Simulation parameters
   const G = 1.0 // Gravitational constant
   let dt = dtSlider.valueAsNumber // Time step
-  const scale = 150 // pixels per unit
 
   // Default mass for new bodies
   let defaultMass = defaultMassSlider.valueAsNumber
@@ -566,6 +571,17 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
 
   // Preset configurations
   const presets: Record<string, Body[]> = {
+    // Picked from random orbits because nothing leaves the screen for at least 30 minutes.
+    // Heavier planets fling each other out.
+    planets: [
+      { x: [0, 0], v: [-0.007, -0.006], mass: 10, color: colors[0], trail: [] },
+      { x: [1.17, -2.31], v: [0.89, 0.45], mass: 0.02, color: colors[1], trail: [] },
+      { x: [0.78, 2.02], v: [0.75, -0.29], mass: 0.02, color: colors[2], trail: [] },
+      { x: [-1.57, -1.21], v: [-0.42, 0.54], mass: 0.02, color: colors[3], trail: [] },
+      { x: [1.59, -0.45], v: [0.47, 1.65], mass: 0.02, color: colors[4], trail: [] },
+      { x: [-0.94, 0.61], v: [0.64, 0.98], mass: 0.02, color: colors[5], trail: [] },
+      { x: [-0.28, -0.93], v: [1.1, -0.33], mass: 0.02, color: colors[6], trail: [] },
+    ],
     default: [
       { x: [0, 0], v: [0, 0], mass: 10, color: colors[0], trail: [] },
       { x: [1, 0], v: [0, 0.32], mass: 0.5, color: colors[1], trail: [] },
@@ -756,6 +772,8 @@ import BreadcrumbLayout from '../../layouts/BreadcrumbLayout.astro'
   })
 
   // Initialize and start animation
-  loadPreset('default')
+  loadPreset(presetSelect.value)
+  // Start with full trails instead of an almost empty screen
+  for (let i = 0; i < maxTrailLength; i++) step()
   animate()
 </script>
