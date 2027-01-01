@@ -46,7 +46,7 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
           }
           <div>
             <dt>site</dt>
-            <dd><a href={flagship.href} target="_blank" rel="noopener">terminalgraph.com ↗</a></dd>
+            <dd><a href={flagship.href} target="_blank" rel="noopener">terminalgraph.com <span class="arrow">↗</span></a></dd>
           </div>
         </dl>
       </div>
@@ -215,6 +215,11 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
       font-family: var(--font-sans);
       font-size: 0.9rem;
       font-weight: 700;
+    }
+
+    /* Nunito has no ↗, and iOS would fill in its emoji. The monospace fallback has a plain one. */
+    .arrow {
+      font-family: var(--font-mono);
     }
   }
 
