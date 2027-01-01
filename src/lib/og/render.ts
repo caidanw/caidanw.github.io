@@ -36,7 +36,7 @@ const raw = { raw: { ...size, channels: 3 as const } }
 /** The name image is double size, so its small characters stay sharp */
 const nameSize = { width: OG_WIDTH * 2, height: OG_HEIGHT * 2 }
 /** Size of one character in the name image, in pixels */
-const NAME_CELL = 10
+const NAME_CELL = 8
 
 /** The default image: the clouds' own characters turn bold and bright to spell the name */
 export async function renderNameImage(): Promise<Buffer> {
