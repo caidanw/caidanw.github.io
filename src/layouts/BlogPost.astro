@@ -33,8 +33,6 @@ const post = getPosts({ includeDrafts: true }).find((p) => trim(p.url) === trim(
 </BreadcrumbLayout>
 
 <style>
-  /* Same left edge and title as the work and writing pages; the text column stays narrow for
-     reading */
   .post-header {
     display: flex;
     flex-direction: column;
@@ -49,8 +47,10 @@ const post = getPosts({ includeDrafts: true }).find((p) => trim(p.url) === trim(
   }
 
   .post-content {
-    display: block;
+    /* Narrower than .page for reading, and centered in it */
+    width: 100%;
     max-width: 44rem;
+    margin-inline: auto;
     line-height: 1.7;
 
     /* prettier-ignore */

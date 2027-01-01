@@ -1,31 +1,23 @@
 ---
 import '../styles/reset.css'
 import '../styles/global.css'
-import ogImage from '../assets/terminal-graph-og.png'
 import type { ImageMetadata } from 'astro'
 import { Font } from 'astro:assets'
 import { SITE_DESCRIPTION, SITE_TITLE, X_HANDLE } from '../consts'
+import { getOgImage } from '../data/og'
 
 interface Props {
   title?: string
   description?: string
-  image?: ImageMetadata
-  imageAlt?: string
   favicon?: ImageMetadata
   noindex?: boolean
 }
 
-const {
-  title = SITE_TITLE,
-  description = SITE_DESCRIPTION,
-  image = ogImage,
-  imageAlt = 'Terminal Graph: a spatial development environment for macOS',
-  favicon,
-  noindex = false,
-} = Astro.props
+const { title = SITE_TITLE, description = SITE_DESCRIPTION, favicon, noindex = false } = Astro.props
 
 const pageUrl = new URL(Astro.url.pathname, Astro.site).href
-const imageUrl = new URL(image.src, Astro.site).href + '?v=' + Date.now()
+const image = getOgImage(Astro.url.pathname)
+const imageUrl = new URL(`/og/${image.slug}.png`, Astro.site).href + '?v=' + Date.now()
 ---
 
 <!doctype html>
@@ -43,9 +35,9 @@ const imageUrl = new URL(image.src, Astro.site).href + '?v=' + Date.now()
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={imageUrl} />
-    <meta property="og:image:width" content={image.width.toString()} />
-    <meta property="og:image:height" content={image.height.toString()} />
-    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:image:width" content={image.page ? '1200' : '2400'} />
+    <meta property="og:image:height" content={image.page ? '630' : '1260'} />
+    <meta property="og:image:alt" content={image.alt} />
 
     <!-- Twitter Card Meta Tags -->
     <meta name="twitter:card" content="summary_large_image" />
@@ -53,7 +45,7 @@ const imageUrl = new URL(image.src, Astro.site).href + '?v=' + Date.now()
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={imageUrl} />
-    <meta name="twitter:image:alt" content={imageAlt} />
+    <meta name="twitter:image:alt" content={image.alt} />
     <meta name="twitter:site" content={X_HANDLE} />
     <meta name="twitter:creator" content={X_HANDLE} />
 

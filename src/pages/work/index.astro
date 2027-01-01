@@ -284,6 +284,9 @@ const meta = (project: (typeof experiments)[number]) => `${project.type} · ${pr
   }
 
   h3 {
+    /* Fill the row. Left to size itself, Firefox makes it too narrow and wraps the title */
+    flex: 1;
+    min-width: 0;
     font-size: 1.1rem;
     font-weight: 700;
   }
